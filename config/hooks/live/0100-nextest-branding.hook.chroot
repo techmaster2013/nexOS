@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="nexTest"
+NAME="nexTest"
+VERSION_ID="0.1"
+VERSION="0.1 (Trixie)"
+VERSION_CODENAME=trixie
+ID=nextest
+ID_LIKE=debian
+HOME_URL="https://github.com/techmaster2013/nexTest"
+SUPPORT_URL="https://github.com/techmaster2013/nexTest/issues"
+EOF
+
+cat > /etc/issue <<'EOF'
+nexTest
+Kernel \\r on \\m
+
+EOF
+
+systemctl enable NetworkManager 2>/dev/null || true
