@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+lb config \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --binary-images iso-hybrid \
+  --debian-installer live \
+  --debian-installer-gui true \
+  --apt-recommends true \
+  --memtest none \
+  --iso-application "nexTest" \
+  --iso-publisher "nexOS Project" \
+  --iso-volume "NEXTEST_1_0" \
+  "$@"
