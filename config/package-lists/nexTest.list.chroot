@@ -1,0 +1,37 @@
+# Base
+linux-image-amd64
+systemd
+sudo
+curl
+wget
+git
+htop
+pciutils
+usbutils
+
+# GNOME core — deliberately avoid the full GNOME application bundle
+gnome-shell
+mutter
+gnome-session
+gnome-settings-daemon
+gnome-control-center
+nautilus
+gnome-terminal
+network-manager
+network-manager-gnome
+
+# Audio
+pipewire
+pipewire-audio
+wireplumber
+pavucontrol
+
+# Flatpak / app delivery
+flatpak
+
+# Hardware
+dkms
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+broadcom-sta-dkms
