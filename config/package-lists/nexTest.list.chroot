@@ -9,6 +9,10 @@ htop
 pciutils
 usbutils
 
+# Boot splash
+plymouth
+plymouth-themes
+
 # GNOME core — deliberately avoid the full GNOME application bundle
 gnome-shell
 mutter
