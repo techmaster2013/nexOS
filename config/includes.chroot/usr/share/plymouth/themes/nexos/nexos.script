@@ -1,0 +1,81 @@
+# nexOS Plymouth theme
+# Visual target: techmaster2013/nexOS web mockup
+# - dark #222735 -> #080a0f boot background
+# - centered white nexOS wordmark
+# - thin animated white -> blue -> violet loading bar at 55% height
+
+Window.SetBackgroundTopColor(0.133, 0.153, 0.208);
+Window.SetBackgroundBottomColor(0.031, 0.039, 0.059);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+logo_image = Image.Text("nexOS", 1, 1, 1, 1, "Sans 40");
+logo_sprite = Sprite(logo_image);
+logo_sprite.SetX((screen_w - logo_image.GetWidth()) / 2);
+logo_sprite.SetY((screen_h - logo_image.GetHeight()) / 2);
+logo_sprite.SetZ(100);
+
+segment_count = 30;
+segment_width = 6;
+segment_height = 4;
+bar_width = segment_count * segment_width;
+bar_x = (screen_w - bar_width) / 2;
+bar_y = screen_h * 0.55;
+
+for (i = 0; i < segment_count; i++) {
+    if (i < 15) {
+        t = i / 14.0;
+        r = 1.0 + (0.561 - 1.0) * t;
+        g = 1.0 + (0.722 - 1.0) * t;
+        b = 1.0;
+    } else {
+        t = (i - 15) / 14.0;
+        r = 0.561 + (0.725 - 0.561) * t;
+        g = 0.722 + (0.549 - 0.722) * t;
+        b = 1.0;
+    }
+
+    loader_image[i] = Image.Text("█", r, g, b, 1, "Sans 8");
+    loader_image[i] = loader_image[i].Scale(segment_width, segment_height);
+    loader_sprite[i] = Sprite(loader_image[i]);
+    loader_sprite[i].SetX(bar_x + i * segment_width);
+    loader_sprite[i].SetY(bar_y);
+    loader_sprite[i].SetZ(101);
+}
+
+frame = 0;
+
+fun refresh_callback() {
+    frame++;
+    cycle = frame % 60;
+
+    if (cycle < 30)
+        amount = cycle / 30.0;
+    else
+        amount = (60 - cycle) / 30.0;
+
+    scale = 0.10 + amount * 0.90;
+    alpha = 0.30 + amount * 0.70;
+    visible_half = (segment_count * scale) / 2.0;
+    center = (segment_count - 1) / 2.0;
+
+    for (i = 0; i < segment_count; i++) {
+        distance = i - center;
+        if (distance < 0)
+            distance = 0 - distance;
+
+        if (distance <= visible_half)
+            loader_sprite[i].SetOpacity(alpha);
+        else
+            loader_sprite[i].SetOpacity(0);
+    }
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun display_normal_callback() {
+    logo_sprite.SetOpacity(1);
+}
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
