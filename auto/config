@@ -9,6 +9,7 @@ lb config \
   --debian-installer live \
   --debian-installer-gui true \
   --apt-recommends true \
+  --bootappend-live "boot=live components quiet splash" \
   --memtest none \
   --iso-application "nexTest" \
   --iso-publisher "nexOS Project" \
