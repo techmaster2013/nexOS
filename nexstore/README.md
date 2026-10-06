@@ -1,16 +1,58 @@
 # nexStore
 
-Planned application system for nexOS.
+nexStore is the HTML app store for nexOS.
 
-HTML apps will be packaged with their assets and launched in a native Linux window using a lightweight webview runtime.
+It uses the same app catalog as nexHTML and keeps apps intentionally lightweight: each app is an HTML page opened inside a native Linux WebKit window.
 
-Example:
+Current catalog source:
 
-app-name/
-- manifest.json
-- index.html
-- style.css
-- script.js
-- icon.png
+- `techmaster2013/nexHTML/store/catalog.json`
+- package metadata: `techmaster2013/nexHTML/store/packages/*.nexpkg`
+- HTML apps: `techmaster2013/nexHTML/store/apps/*.html`
 
-The store UI and HTML app runtime will remain separate so apps can be tested independently.
+## runtime
+
+nexStore itself is a small GTK/WebKit wrapper with an HTML/CSS/JS store interface.
+
+Installed app metadata is stored under:
+
+```text
+~/.local/share/nexstore/apps/<app-id>/manifest.json
+```
+
+The package metadata points nexStore at the matching HTML app. nexStore then opens that app in its own native window.
+
+## dependencies
+
+Debian/nexOS packages:
+
+```text
+python3
+python3-gi
+gir1.2-gtk-3.0
+gir1.2-webkit2-4.1
+```
+
+## test locally
+
+From the `nexstore` directory:
+
+```bash
+python3 nexstore.py
+```
+
+## install into a system image
+
+From the `nexstore` directory:
+
+```bash
+sudo ./install.sh
+```
+
+Then launch:
+
+```bash
+nexstore
+```
+
+The desktop launcher is installed as `io.nexOS.nexStore.desktop`.
