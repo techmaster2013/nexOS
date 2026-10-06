@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>nexStore</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">nexOS</p>
+        <h1>nexStore</h1>
+        <p class="subtitle">pure HTML apps from the nexHTML catalog.</p>
+      </div>
+      <button id="refreshBtn" class="ghost">↻ refresh</button>
+    </header>
+
+    <section class="toolbar">
+      <input id="search" type="search" placeholder="search apps">
+      <span id="status">loading catalog…</span>
+    </section>
+
+    <section id="grid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <template id="cardTemplate">
+    <article class="card">
+      <div class="icon"></div>
+      <div class="meta">
+        <div class="titleline">
+          <h2></h2>
+          <span class="version"></span>
+        </div>
+        <p class="description"></p>
+      </div>
+      <button class="action">install</button>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
