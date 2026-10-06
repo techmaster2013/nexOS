@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=nexStore
+Comment=HTML app store for nexOS
+Exec=nexstore
+Icon=system-software-install
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
