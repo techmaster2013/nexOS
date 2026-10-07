@@ -1,8 +1,6 @@
 # nexOS
 
-nexOS is a real Linux distribution based on Debian 13 (Trixie).
-
-this repo started as **nexTest**, a test build repo for nexOS. it ended up becoming the actual working distro tree, so this is now the main nexOS repo.
+nexOS is a Linux distribution based on Debian 13 (Trixie).
 
 ## what nexOS is
 
