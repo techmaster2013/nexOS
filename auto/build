@@ -3,6 +3,7 @@ set -e
 
 # Stage nexStore from its canonical sources before live-build copies includes.
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+sh "$repo_dir/scripts/check-build-config.sh"
 (
   cd "$repo_dir/nexstore"
   PREFIX="$repo_dir/config/includes.chroot/usr" sh ./install.sh

@@ -2,9 +2,20 @@
 set -e
 
 lb config noauto \
+  --mode debian \
   --distribution trixie \
+  --distribution-chroot trixie \
+  --distribution-binary trixie \
+  --debian-installer-distribution trixie \
   --architectures amd64 \
   --archive-areas "main contrib non-free non-free-firmware" \
+  --parent-archive-areas "main contrib non-free non-free-firmware" \
+  --mirror-bootstrap "https://deb.debian.org/debian/" \
+  --mirror-chroot "https://deb.debian.org/debian/" \
+  --mirror-binary "https://deb.debian.org/debian/" \
+  --mirror-chroot-security "https://security.debian.org/debian-security/" \
+  --mirror-binary-security "https://security.debian.org/debian-security/" \
+  --mirror-debian-installer "https://deb.debian.org/debian/" \
   --binary-images iso-hybrid \
   --debian-installer live \
   --debian-installer-gui true \
@@ -18,3 +29,6 @@ lb config noauto \
 
 # Use overlayfs for the live root filesystem.
 sed -i 's/^LB_UNION_FILESYSTEM=.*/LB_UNION_FILESYSTEM="overlay"/' config/chroot
+
+# Refuse stale testing/main-only configurations before starting an image build.
+sh "$(dirname -- "$0")/../scripts/check-build-config.sh"

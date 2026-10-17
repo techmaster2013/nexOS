@@ -60,23 +60,49 @@ GNOME can load the extension or that layout/input/fullscreen behavior is correct
 
 ## Next build and runtime validation
 
-No Build 6 ISO has been built or booted for this change. The Fedora host has
-Podman but no native `lb`. From this repository, use a Debian build environment:
+The first Build 6 attempt failed at package installation because live-build
+skipped non-executable `auto/` helpers and generated `testing main` sources.
+The helpers now have executable Git modes. Configuration explicitly pins all
+build/installer suites to Trixie and enables main, contrib, non-free and
+non-free-firmware with Debian security sources. A preflight rejects stale
+configuration before nexStore staging or the image build.
+
+All six originally reported missing package names exist in Trixie. The
+`network-manager-gnome` transitional package is replaced with its real
+`network-manager-applet` and `nm-connection-editor` packages in main.
+`firmware-linux`, `firmware-linux-nonfree`, `firmware-misc-nonfree` remain in
+non-free-firmware. `broadcom-sta-dkms` and `fonts-ubuntu` remain in non-free.
+Kernel headers and DKMS remain installed for wl; `wireless-tools` and explicit
+`firmware-brcm80211` add the relevant wireless utilities and Broadcom/Cypress
+firmware for brcmfmac/brcmsmac. The latter is not a substitute for wl. No Ubuntu
+repository or disabled signature/security checks are needed.
+
+Validation used Debian's Trixie live-build package in a fresh container: actual
+`lb config` dispatch, generated suites/components, rejection of stale suites or
+missing components, and successful APT simulation of every package in both
+package lists against signed Trixie/updates/security indexes. This does not
+verify package installation, DKMS compilation, an ISO build or a boot.
+
+The Fedora host has Podman but no native `lb`. Retry from this repository with
+the command below. Clean the failed tree first; remove only live-build's ignored
+generated config files so old testing/main defaults cannot survive regeneration:
 
 ```sh
+cd ~/nexOS
 sudo podman run --rm --privileged \
-  -v "$PWD:/work" -w /work debian:trixie /bin/sh -ec '
+  -v "$PWD:/work" -w /work docker.io/library/debian:trixie /bin/sh -ec '
     apt-get update
     apt-get install -y live-build debootstrap ca-certificates apt-utils \
       xorriso squashfs-tools isolinux syslinux-common grub-pc-bin \
       grub-efi-amd64-bin mtools dosfstools cpio
     lb clean --all
+    rm -f config/bootstrap config/chroot config/binary config/common config/source
     lb config
     lb build
   '
 ```
 
-This is the next build command, not a command run by the desktop source checks.
+This retry has not been run as part of the repository/package validation.
 It downloads packages, runs privileged build mounts and creates ignored artifacts.
 Do not use the generated chroot/binary trees as source. Before committing, inspect
 `git status --short` and `git diff --check`.

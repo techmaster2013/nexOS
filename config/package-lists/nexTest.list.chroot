@@ -29,7 +29,9 @@ gnome-control-center
 nautilus
 gnome-terminal
 network-manager
-network-manager-gnome
+# Trixie replacements for the network-manager-gnome transitional package
+network-manager-applet
+nm-connection-editor
 
 # Audio
 pipewire
@@ -40,13 +42,16 @@ pavucontrol
 # Flatpak / app delivery
 flatpak
 
-# Hardware
+# Hardware: wl source + matching kernel headers; do not drop non-free components
 dkms
 linux-headers-amd64
 firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
 broadcom-sta-dkms
+wireless-tools
+# Broadcom/Cypress firmware for brcmfmac/brcmsmac (separate from the wl driver)
+firmware-brcm80211
 
 # Boot / branding
 plymouth
@@ -60,4 +65,5 @@ gir1.2-gtk-3.0
 gir1.2-webkit2-4.1
 firefox-esr
 fastfetch
+# Ubuntu font family is in Debian non-free, not an Ubuntu repository
 fonts-ubuntu
