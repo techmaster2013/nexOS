@@ -56,3 +56,10 @@ nexstore
 ```
 
 The desktop launcher is installed as `io.nexOS.nexStore.desktop`.
+
+## ZorinBook reconciliation
+
+Installed HTML apps now have per-user desktop launchers, persistent installed
+state, and an uninstall action. `nexstore --app ID` opens an installed app.
+`auto/build` stages the canonical nexStore sources into the live includes; do not
+edit those generated copies.

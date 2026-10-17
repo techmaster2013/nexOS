@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.nexshell"
+          path="/org/gnome/shell/extensions/nexshell/">
+
+    <key name="nex-em" type="as">
+      <default>['&lt;Super&gt;e']</default>
+      <summary>Toggle nexEM</summary>
+    </key>
+
+    <key name="shelf-height" type="i">
+      <default>56</default>
+      <range min="44" max="80"/>
+      <summary>Shelf height</summary>
+    </key>
+
+    <key name="shelf-margin" type="i">
+      <default>12</default>
+      <range min="0" max="32"/>
+      <summary>Shelf screen margin</summary>
+    </key>
+
+    <key name="shelf-opacity" type="d">
+      <default>0.88</default>
+      <range min="0.40" max="1.0"/>
+      <summary>Shelf opacity</summary>
+    </key>
+
+    <key name="shelf-width" type="i">
+      <default>96</default>
+      <range min="50" max="100"/>
+      <summary>Shelf width as a percentage of the screen</summary>
+    </key>
+
+    <key name="shelf-radius" type="i">
+      <default>18</default>
+      <range min="0" max="32"/>
+      <summary>Shelf corner radius</summary>
+    </key>
+
+  </schema>
+</schemalist>

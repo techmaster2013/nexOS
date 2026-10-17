@@ -56,3 +56,22 @@ package caches can be kept between clean builds so large package downloads do no
 ---
 
 built because apparently making an operating system sounded like a reasonable project.
+
+## Reconciled ZorinBook desktop work
+
+The live image includes nexShell (GNOME 48), wallpapers, Ubuntu fonts, fastfetch
+branding, and the nexStore runtime dependencies. The existing Plymouth theme
+and live-build `noauto` helpers are preserved. ISO labels now use nexOS and the
+live root uses overlayfs.
+
+The backup's `--security false`, `--firmware-chroot false`, and
+`--firmware-binary false` overrides are deliberately omitted: security updates
+and live-build's automatic firmware support keep their defaults. Generated
+configuration, standard live-build hook symlinks, build outputs, and Python
+caches are excluded. The backup's older staged nexStore files are replaced at
+build time from `nexstore/`. Its alternative Plymouth script and unused PNGs
+are omitted to preserve the current theme.
+
+Reconciliation alone does not verify an ISO build, boot, Plymouth rendering,
+GNOME 48 extension behavior, or the online nexStore catalog. Those require
+testing on the target Debian build/runtime environment.

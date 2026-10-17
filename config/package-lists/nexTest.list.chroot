@@ -1,5 +1,6 @@
 # Base
 linux-image-amd64
+initramfs-tools
 systemd
 sudo
 curl
@@ -9,9 +10,10 @@ htop
 pciutils
 usbutils
 
-# Boot splash
-plymouth
-plymouth-themes
+# Debian live system
+live-boot
+live-config
+live-config-systemd
 
 # GNOME core — deliberately avoid the full GNOME application bundle
 gnome-shell
@@ -35,7 +37,22 @@ flatpak
 
 # Hardware
 dkms
+linux-headers-amd64
 firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
 broadcom-sta-dkms
+
+# Boot / branding
+plymouth
+plymouth-themes
+
+# Utilities
+gnupg
+python3
+python3-gi
+gir1.2-gtk-3.0
+gir1.2-webkit2-4.1
+firefox-esr
+fastfetch
+fonts-ubuntu

@@ -1,0 +1,142 @@
+/* nexOS Shell — nexShelf + nexEM */
+
+#nex-shelf {
+    background-color: rgba(18, 20, 28, 0.88);
+    border-radius: 18px;
+    padding: 6px 10px;
+    spacing: 6px;
+}
+
+#nex-shelf.nex-em {
+    border: 2px solid rgba(143, 184, 255, 0.9);
+}
+
+.nex-launcher,
+.nex-app-button {
+    border-radius: 12px;
+    padding: 5px 7px;
+    margin: 0 1px;
+}
+
+.nex-launcher:hover,
+.nex-app-button:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.nex-app-button.active {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nex-shelf-separator {
+    width: 1px;
+    margin: 8px 5px;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.nex-apps {
+    spacing: 2px;
+}
+
+.nex-app-content {
+    spacing: 3px;
+}
+
+.nex-app-indicator {
+    width: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: transparent;
+}
+
+.nex-app-indicator.running {
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.nex-app-indicator.active {
+    width: 14px;
+    background-color: rgba(143, 184, 255, 1);
+}
+
+.nex-system-area {
+    border-radius: 14px;
+    padding: 6px 12px;
+}
+
+.nex-system-area:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.nex-system-area:active {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.nex-system-box {
+    spacing: 9px;
+}
+
+.nex-clock {
+    font-family: Ubuntu;
+    font-weight: 500;
+}
+
+.nex-em-label {
+    font-family: Ubuntu;
+    font-weight: bold;
+    padding: 0 8px;
+}
+
+/* nexEM */
+
+.nex-em-panel {
+    background-color: rgba(18, 20, 28, 0.96);
+    border-radius: 18px;
+    padding: 12px;
+    spacing: 8px;
+    border: 1px solid rgba(143, 184, 255, 0.45);
+}
+
+.nex-em-title {
+    font-family: Ubuntu;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.nex-em-button {
+    border-radius: 10px;
+    padding: 7px 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nex-em-button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.nex-em-done {
+    background-color: rgba(143, 184, 255, 0.22);
+}
+
+/* nexEM direct shelf controls */
+
+.nex-em-toolbar {
+    background-color: rgba(18, 20, 28, 0.96);
+    border: 1px solid rgba(143, 184, 255, 0.55);
+    border-radius: 14px;
+    padding: 6px;
+    spacing: 5px;
+}
+
+.nex-em-toolbar-button {
+    min-width: 30px;
+    border-radius: 9px;
+    padding: 6px 9px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nex-em-toolbar-button:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.nex-em-toolbar-done {
+    background-color: rgba(143, 184, 255, 0.24);
+    font-weight: bold;
+}

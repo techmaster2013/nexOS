@@ -1,0 +1,7 @@
+{
+  "uuid": "nexshell@nexos",
+  "name": "nexShell",
+  "description": "The nexOS desktop shell, including nexShelf and nexEM.",
+  "version": 1,
+  "shell-version": ["48"]
+}

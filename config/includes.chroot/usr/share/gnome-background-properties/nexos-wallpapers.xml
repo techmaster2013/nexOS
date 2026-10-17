@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+
+  <wallpaper deleted="false">
+    <name>nexOS</name>
+    <filename>/usr/share/backgrounds/nexos/default.svg</filename>
+    <filename-dark>/usr/share/backgrounds/nexos/dark.svg</filename-dark>
+    <options>zoom</options>
+    <pcolor>#101722</pcolor>
+    <scolor>#101722</scolor>
+  </wallpaper>
+
+  <wallpaper deleted="false">
+    <name>Aurora</name>
+    <filename>/usr/share/backgrounds/nexos/aurora.svg</filename>
+    <options>zoom</options>
+    <pcolor>#101722</pcolor>
+    <scolor>#101722</scolor>
+  </wallpaper>
+
+  <wallpaper deleted="false">
+    <name>Void</name>
+    <filename>/usr/share/backgrounds/nexos/void.svg</filename>
+    <options>zoom</options>
+    <pcolor>#000000</pcolor>
+    <scolor>#000000</scolor>
+  </wallpaper>
+
+</wallpapers>

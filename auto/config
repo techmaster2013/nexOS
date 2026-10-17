@@ -11,7 +11,10 @@ lb config noauto \
   --apt-recommends true \
   --bootappend-live "boot=live components quiet splash" \
   --memtest none \
-  --iso-application "nexTest" \
+  --iso-application "nexOS" \
   --iso-publisher "nexOS Project" \
-  --iso-volume "NEXTEST_1_0" \
+  --iso-volume "NexOS-Storage" \
   "$@"
+
+# Use overlayfs for the live root filesystem.
+sed -i 's/^LB_UNION_FILESYSTEM=.*/LB_UNION_FILESYSTEM="overlay"/' config/chroot
