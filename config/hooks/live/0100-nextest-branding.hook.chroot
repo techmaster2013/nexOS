@@ -2,19 +2,19 @@
 set -e
 
 cat > /etc/os-release <<'EOF'
-PRETTY_NAME="nexTest"
-NAME="nexTest"
-VERSION_ID="0.1"
-VERSION="0.1 (Trixie)"
+PRETTY_NAME="nexOS"
+NAME="nexOS"
+VERSION_ID="6"
+VERSION="Build 6 (Trixie)"
 VERSION_CODENAME=trixie
-ID=nextest
+ID=nexos
 ID_LIKE=debian
-HOME_URL="https://github.com/techmaster2013/nexTest"
-SUPPORT_URL="https://github.com/techmaster2013/nexTest/issues"
+HOME_URL="https://github.com/techmaster2013/nexOS"
+SUPPORT_URL="https://github.com/techmaster2013/nexOS/issues"
 EOF
 
 cat > /etc/issue <<'EOF'
-nexTest
+nexOS
 Kernel \\r on \\m
 
 EOF

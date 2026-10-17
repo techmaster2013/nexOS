@@ -17,6 +17,11 @@ live-config-systemd
 
 # GNOME core — deliberately avoid the full GNOME application bundle
 gnome-shell
+gdm3
+dconf-cli
+gsettings-desktop-schemas
+adwaita-icon-theme
+gnome-themes-extra
 mutter
 gnome-session
 gnome-settings-daemon

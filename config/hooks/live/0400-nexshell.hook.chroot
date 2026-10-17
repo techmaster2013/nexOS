@@ -1,5 +1,26 @@
 #!/bin/sh
-set -e
+set -eu
 
-glib-compile-schemas /usr/share/gnome-shell/extensions/nexshell@nexos/schemas
+extension=/usr/share/gnome-shell/extensions/nexshell@nexos
+# Fail the build instead of shipping an extension with missing/invalid schemas.
+glib-compile-schemas --strict "$extension/schemas"
 dconf update
+
+# Keep the upstream GNOME session and environment. Label the existing session
+# rather than inventing a session mode that could suppress user extensions.
+for session in /usr/share/wayland-sessions/gnome.desktop /usr/share/xsessions/gnome.desktop /usr/share/xsessions/gnome-xorg.desktop; do
+    [ -f "$session" ] || continue
+    sed -i '/^Name\[/d; s/^Name=.*/Name=nexGNOME/; /^Comment\[/d; s/^Comment=.*/Comment=The nexOS desktop, powered by GNOME/' "$session"
+done
+
+# Verify inheritance as a fresh user (no prewritten per-user dconf databases).
+# These files stay in the squashfs copied by Debian Installer's live-installer.
+test -s /etc/dconf/db/local
+test -x /usr/sbin/gdm3
+test -f /usr/share/wayland-sessions/gnome.desktop
+test -f /usr/share/applications/io.nexOS.nexStore.desktop
+fresh_home=$(mktemp -d)
+trap 'rm -rf "$fresh_home"' EXIT HUP INT TERM
+actual=$(HOME="$fresh_home" XDG_CONFIG_HOME="$fresh_home/.config" DCONF_PROFILE=user GSETTINGS_BACKEND=dconf dbus-run-session -- \
+    gsettings get org.gnome.shell enabled-extensions)
+[ "$actual" = "['nexshell@nexos']" ]

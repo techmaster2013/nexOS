@@ -27,13 +27,13 @@
     </key>
 
     <key name="shelf-width" type="i">
-      <default>96</default>
+      <default>100</default>
       <range min="50" max="100"/>
       <summary>Shelf width as a percentage of the screen</summary>
     </key>
 
     <key name="shelf-radius" type="i">
-      <default>18</default>
+      <default>12</default>
       <range min="0" max="32"/>
       <summary>Shelf corner radius</summary>
     </key>

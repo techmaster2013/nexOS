@@ -1,3 +1,5 @@
 [org/gnome/shell]
 enabled-extensions=['nexshell@nexos']
+disabled-extensions=@as []
 disable-user-extensions=false
+favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'io.nexOS.nexStore.desktop', 'org.gnome.Settings.desktop']
