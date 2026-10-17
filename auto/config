@@ -8,6 +8,8 @@ lb config noauto \
   --distribution-binary trixie \
   --debian-installer-distribution trixie \
   --architectures amd64 \
+  --debootstrap-options "--include=ca-certificates" \
+  --apt-options "--yes -o Acquire::Retries=5 -o APT::Update::Error-Mode=any" \
   --archive-areas "main contrib non-free non-free-firmware" \
   --parent-archive-areas "main contrib non-free non-free-firmware" \
   --mirror-bootstrap "https://deb.debian.org/debian/" \

@@ -83,6 +83,22 @@ missing components, and successful APT simulation of every package in both
 package lists against signed Trixie/updates/security indexes. This does not
 verify package installation, DKMS compilation, an ISO build or a boot.
 
+A subsequent retry exposed a retained `cache/bootstrap` root from Forky/testing
+and no CA certificate bundle inside that root. `lb clean --all` preserves that
+cache. Use `lb clean --purge` for this recovery, not `--all`. `auto/config` now
+includes `ca-certificates` in debootstrap itself so HTTPS works before package
+lists are installed, and sets `APT::Update::Error-Mode=any` so failed index
+refreshes stop at their real cause. The preflight checks bootstrap options and
+rejects cached roots with the wrong codename or a missing certificate bundle.
+`dctrl-tools` is a normal Trixie main package used internally by live-build;
+adding it to the desktop package list would not fix unavailable APT indexes.
+The recovery was checked in an isolated Debian container: HTTPS without CAs
+failed as expected, installing certificates allowed HTTPS index refresh and a
+real `dctrl-tools` install, debootstrap's resolved package set included CAs,
+the stale-cache guards rejected wrong-suite and certificate-less roots, and
+`lb clean --all` retained the test cache while `--purge` removed it. A full
+bootstrap, ISO build and physical boot remain unverified.
+
 The Fedora host has Podman but no native `lb`. Retry from this repository with
 the command below. Clean the failed tree first; remove only live-build's ignored
 generated config files so old testing/main defaults cannot survive regeneration:
@@ -95,7 +111,7 @@ sudo podman run --rm --privileged \
     apt-get install -y live-build debootstrap ca-certificates apt-utils \
       xorriso squashfs-tools isolinux syslinux-common grub-pc-bin \
       grub-efi-amd64-bin mtools dosfstools cpio
-    lb clean --all
+    lb clean --purge
     rm -f config/bootstrap config/chroot config/binary config/common config/source
     lb config
     lb build

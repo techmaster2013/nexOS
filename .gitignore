@@ -2,6 +2,7 @@
 /.build/
 /cache/
 /chroot/
+/chroot.installed_tmp_pkgs
 /binary/
 /bootstrap/
 /stage/

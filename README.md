@@ -46,7 +46,7 @@ it can build as a Debian live ISO, but the project is still being tested and thi
 nexOS uses Debian `live-build`.
 
 ```bash
-sudo lb clean --all
+sudo lb clean --purge
 sudo rm -f config/bootstrap config/chroot config/binary config/common config/source
 sudo lb config
 sudo lb build
@@ -56,11 +56,14 @@ The `auto/config`, `auto/build` and `auto/clean` helpers must retain their
 executable Git modes. The generated settings must use `trixie` and all four
 components: `main contrib non-free non-free-firmware`. `auto/config` and
 `auto/build` check these settings; do not edit generated files to repair an old
-`testing main` configuration. The commands above remove and regenerate them.
+`testing main` configuration. The commands above purge the cached bootstrap
+as well as remove and regenerate configuration. A cached root from another suite must not be reused.
 For the Fedora Podman retry command and package validation details, see
 [Build 6 build instructions](gnome/README.md#next-build-and-runtime-validation).
 
-package caches can be kept between clean builds so large package downloads do not need to be repeated every time.
+Package caches can be retained for ordinary unchanged-suite rebuilds, but the
+recovery command above deliberately purges them. `lb clean --all` alone preserves
+`cache/bootstrap`, including its distribution and installed packages.
 
 ---
 

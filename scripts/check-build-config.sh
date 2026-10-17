@@ -4,7 +4,7 @@ set -eu
 config_dir=${1:-config}
 fail() {
     printf '%s\n' "nexOS build configuration: $*" >&2
-    printf '%s\n' 'Run lb clean --all, remove config/{bootstrap,chroot,binary,common,source}, then lb config.' >&2
+    printf '%s\n' 'Run lb clean --purge, remove config/{bootstrap,chroot,binary,common,source}, then lb config.' >&2
     exit 1
 }
 for helper in auto/config auto/build auto/clean; do
@@ -28,4 +28,20 @@ done
 [ "${LB_SECURITY:-}" = true ] || fail 'security updates must remain enabled.'
 [ "${LB_FIRMWARE_CHROOT:-}" = true ] || fail 'chroot firmware staging must remain enabled.'
 [ "${LB_FIRMWARE_BINARY:-}" = true ] || fail 'installer firmware staging must remain enabled.'
+case " ${DEBOOTSTRAP_OPTIONS:-} " in
+    *" --include=ca-certificates "*) ;;
+    *) fail 'bootstrap must include ca-certificates for HTTPS APT sources.' ;;
+esac
+case " ${APT_OPTIONS:-} " in
+    *" APT::Update::Error-Mode=any "*) ;;
+    *) fail 'APT index refresh failures must be fatal.' ;;
+esac
+# live-build can restore cache/bootstrap even after lb clean --all. Check the
+# cached root itself, not the current config or the host/container OS release.
+if [ -d cache/bootstrap ]; then
+    [ -r cache/bootstrap/etc/os-release ] || fail 'bootstrap cache has no readable OS identity; purge it.'
+    cached_suite=$( . ./cache/bootstrap/etc/os-release; printf '%s' "${VERSION_CODENAME:-}" )
+    [ "$cached_suite" = trixie ] || fail "bootstrap cache is $cached_suite, not trixie; purge it."
+    [ -s cache/bootstrap/etc/ssl/certs/ca-certificates.crt ] || fail 'bootstrap cache lacks CA certificates; purge it.'
+fi
 printf '%s\n' 'nexOS repositories OK: trixie; main contrib non-free non-free-firmware; security and firmware enabled.'
