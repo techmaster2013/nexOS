@@ -9,3 +9,4 @@ sh "$repo_dir/scripts/check-build-config.sh"
   PREFIX="$repo_dir/config/includes.chroot/usr" sh ./install.sh
 )
 lb build noauto "$@"
+sh "$repo_dir/scripts/check-live-kernel.sh"

@@ -8,6 +8,9 @@ lb config noauto \
   --distribution-binary trixie \
   --debian-installer-distribution trixie \
   --architectures amd64 \
+  --backports true \
+  --linux-flavours amd64 \
+  --linux-packages "linux-image linux-headers" \
   --debootstrap-options "--include=ca-certificates" \
   --apt-options "--yes -o Acquire::Retries=5 -o APT::Update::Error-Mode=any" \
   --archive-areas "main contrib non-free non-free-firmware" \

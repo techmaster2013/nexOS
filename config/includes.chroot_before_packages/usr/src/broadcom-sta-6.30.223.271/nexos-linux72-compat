@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+compat_patch=patches/nexos-linux72.patch
+if patch --dry-run --batch --forward -p1 < "$compat_patch" >/dev/null 2>&1; then
+    patch --batch --forward -p1 < "$compat_patch"
+elif patch --dry-run --batch --forward --reverse -p1 < "$compat_patch" >/dev/null 2>&1; then
+    printf '%s\n' 'nexOS: Debian Linux 7.2 Broadcom compatibility patch already present.'
+else
+    printf '%s\n' 'nexOS: Broadcom source changed; review the Debian Linux 7.2 compatibility patch.' >&2
+    exit 1
+fi

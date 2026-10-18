@@ -24,6 +24,11 @@ nexOS is currently under development.
 
 it can build as a Debian live ISO, but the project is still being tested and things may break. the current work is focused on getting a complete, reliable live userspace booting on real hardware before treating builds as usable releases.
 
+The Build 6 kernel now tracks Debian Trixie backports with matching headers and
+AMD firmware. See [kernel selection and the clean rebuild command](boot/KERNEL.md).
+The IdeaBook's 800x600/amdgpu failure under 6.12 remains pending physical
+verification with the rebuilt image.
+
 ## related nex projects
 
 - **nexHTML** — the original nexOS concept, built as a website / web OS mockup

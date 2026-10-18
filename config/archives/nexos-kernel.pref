@@ -1,0 +1,17 @@
+# Applied during live-build installation AND retained in the squashfs root for
+# live users and Debian Installer's installed system. Keep the desktop on Trixie;
+# track the newest backported kernel through the amd64 metapackages.
+Package: linux-image-* linux-binary-* linux-modules-* linux-headers-* linux-base* linux-kbuild-* linux-compiler-* linux-support-*
+Pin: release n=trixie-backports
+Pin-Priority: 990
+
+# Firmware metapackages use exact-version dependencies; move the firmware
+# family together rather than mixing stable and backported firmware versions.
+Package: firmware-*
+Pin: release n=trixie-backports
+Pin-Priority: 990
+
+# Use Debian's updated wl patches for the newer kernel, preserving Broadcom.
+Package: broadcom-sta-*
+Pin: release n=trixie-backports
+Pin-Priority: 990

@@ -15,6 +15,8 @@ glib-compile-schemas --strict "$tmp"
 gjs -c 'const [ok, data] = imports.gi.GLib.file_get_contents(ARGV[0]); Reflect.parse(new TextDecoder().decode(data), {target: "module"}); print("Extension JavaScript syntax OK");' "$extension/extension.js"
 dbus-run-session -- python3 "$repo/gnome/check-defaults.py" "$tmp"
 for script in "$repo"/auto/* "$repo"/config/hooks/live/*.hook.chroot; do
+    # Generated live-build hook links target Debian paths absent on Fedora.
+    [ -f "$script" ] || continue
     sh -n "$script"
 done
 python3 -m json.tool "$extension/metadata.json" >/dev/null

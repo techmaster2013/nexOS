@@ -58,6 +58,14 @@ isolated fresh-user dconf profile. It also checks shell syntax, metadata, the sy
 It does not alter the host desktop. Passing these checks does **not** prove
 GNOME can load the extension or that layout/input/fullscreen behavior is correct.
 
+## Kernel update after physical Build 6 boot
+
+Build 6 physically booted on the IdeaBook, but amdgpu initialization failed
+under kernel 6.12 and output was limited to 800x600. This does not validate the
+intended desktop presentation. The new [backports kernel work](../boot/KERNEL.md)
+preserves this GNOME layer, Plymouth and nexStore. Follow that document for
+kernel selection, rebuild and physical graphics verification.
+
 ## Next build and runtime validation
 
 The first Build 6 attempt failed at package installation because live-build

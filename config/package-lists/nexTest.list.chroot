@@ -1,5 +1,5 @@
 # Base
-linux-image-amd64
+# Kernel image/header metapackages are scheduled by auto/config.
 initramfs-tools
 systemd
 sudo
@@ -44,8 +44,8 @@ flatpak
 
 # Hardware: wl source + matching kernel headers; do not drop non-free components
 dkms
-linux-headers-amd64
 firmware-linux
+firmware-amd-graphics
 firmware-linux-nonfree
 firmware-misc-nonfree
 broadcom-sta-dkms

@@ -1,0 +1,2 @@
+# Unified patch context intentionally contains leading spaces/tabs and blank lines.
+config/includes.chroot_before_packages/usr/src/broadcom-sta-6.30.223.271/patches/*.patch -whitespace

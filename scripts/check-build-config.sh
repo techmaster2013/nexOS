@@ -25,6 +25,10 @@ for component in main contrib non-free non-free-firmware; do
         *) fail "missing archive component $component." ;;
     esac
 done
+[ "${LB_BACKPORTS:-}" = true ] || fail 'Trixie backports must be enabled for build and installed sources.'
+[ "${LB_LINUX_PACKAGES:-}" = 'linux-image linux-headers' ] || fail 'schedule both kernel and header metapackages.'
+[ "${LB_LINUX_FLAVOURS_WITH_ARCH:-}" = amd64 ] || fail 'expected the amd64 kernel flavour.'
+[ -s config/archives/nexos-kernel.pref ] || fail 'missing persistent kernel/firmware backports preferences.'
 [ "${LB_SECURITY:-}" = true ] || fail 'security updates must remain enabled.'
 [ "${LB_FIRMWARE_CHROOT:-}" = true ] || fail 'chroot firmware staging must remain enabled.'
 [ "${LB_FIRMWARE_BINARY:-}" = true ] || fail 'installer firmware staging must remain enabled.'

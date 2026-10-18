@@ -1,1 +1,4 @@
 loop
+
+# Early KMS for the nexOS Plymouth splash and AMD laptop panels.
+amdgpu

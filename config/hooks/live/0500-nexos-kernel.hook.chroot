@@ -1,0 +1,35 @@
+#!/bin/sh
+# Do not ship a fallback kernel accidentally selected by the ISO bootloader.
+set -eu
+fail() { printf '%s\n' "nexOS kernel verification failed: $*" >&2; exit 1; }
+meta_version=$(dpkg-query -W -f='${Version}' linux-image-amd64)
+case "$meta_version" in *~bpo13+*) ;; *) fail "kernel metapackage is not from Trixie backports: $meta_version" ;; esac
+image_package=$(dpkg-query -W -f='${Depends}' linux-image-amd64 | tr ',' '\n' | sed -n 's/^ *\(linux-image-[^ ]*\) .*/\1/p')
+[ -n "$image_package" ] || fail 'cannot determine kernel from metapackage dependency.'
+# Newer Debian kernels split image, binary and module packages. Inspect the
+# actual boot image, then match its release to the image metapackage dependency.
+set -- /boot/vmlinuz-*
+[ "$#" -eq 1 ] && [ -f "$1" ] || fail 'multiple or missing boot kernels; clean/purge and rebuild.'
+release=${1#/boot/vmlinuz-}
+[ "$image_package" = "linux-image-$release" ] || fail 'boot image does not match the selected kernel metapackage.'
+[ -d "/usr/src/linux-headers-$release" ] || fail 'matching headers missing.'
+[ -e "/lib/modules/$release/build" ] || fail 'kernel build link missing.'
+for package in linux-headers-amd64 firmware-amd-graphics broadcom-sta-dkms; do
+    version=$(dpkg-query -W -f='${Version}' "$package")
+    case "$version" in *~bpo13+*) ;; *) fail "$package is not from Trixie backports: $version" ;; esac
+done
+modinfo -k "$release" amdgpu >/dev/null
+modinfo -k "$release" wl >/dev/null
+# Plymouth remains the existing nexOS theme. Rebuild its initramfs with early
+# amdgpu and current firmware, then confirm both actually entered the archive.
+update-initramfs -u -k "$release"
+lsinitramfs "/boot/initrd.img-$release" > /tmp/nexos-initramfs-files
+grep -q '/amdgpu\.ko' /tmp/nexos-initramfs-files || fail 'amdgpu module absent from initramfs.'
+grep -q 'firmware/amdgpu/' /tmp/nexos-initramfs-files || fail 'AMD firmware absent from initramfs.'
+rm /tmp/nexos-initramfs-files
+mkdir -p /usr/share/nexos
+{
+    printf 'Kernel release: %s\n' "$release"
+    dpkg-query -W linux-image-amd64 linux-headers-amd64 "$image_package" firmware-amd-graphics broadcom-sta-dkms
+} > /usr/share/nexos/build-kernel.txt
+cat /usr/share/nexos/build-kernel.txt
