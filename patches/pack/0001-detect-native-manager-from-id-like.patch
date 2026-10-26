@@ -1,0 +1,42 @@
+From 61521405b79b170873c9d905d0dfde038c297e8d Mon Sep 17 00:00:00 2001
+From: h_z13 <zahriyehhamoody@gmail.com>
+Date: Mon, 26 Oct 2026 16:13:08 -0400
+Subject: [PATCH] Detect the native package manager from ID_LIKE
+
+Derivatives such as nexOS (ID=nexos, ID_LIKE=debian) were treated as unknown,
+so apt ran in an isolated Debian container instead of on the host.
+---
+ pack/cli.py | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/pack/cli.py b/pack/cli.py
+index aaf79f9..3678830 100644
+--- a/pack/cli.py
++++ b/pack/cli.py
+@@ -5,14 +5,20 @@ from .bootstrap import bootstrap_selected
+ from .config import load_config, save_config
+ from .managers import MANAGERS
+ REPO="https://github.com/techmaster2013/pack.git"
+-def distro_id():
++def os_release():
+  p=Path("/etc/os-release"); v={}
+- if not p.exists(): return platform.system().lower()
++ if not p.exists(): return v
+  for line in p.read_text(errors="ignore").splitlines():
+   if "=" in line: k,x=line.split("=",1); v[k]=x.strip().strip('"')
++ return v
++def distro_id():
++ v=os_release()
++ if not v: return platform.system().lower()
+  return v.get("ID","unknown").lower()
+ def detect_native_manager():
+- d=distro_id(); return next((n for n,m in MANAGERS.items() if d in m.native_distros),None)
++ # Derivatives (e.g. nexOS: ID=nexos, ID_LIKE=debian) use their parent's manager.
++ v=os_release(); ids=[distro_id(),*v.get("ID_LIKE","").lower().split()]
++ return next((n for d in ids for n,m in MANAGERS.items() if d in m.native_distros),None)
+ def enabled(c): return [MANAGERS[n] for n in c.get("enabled_managers",[]) if n in MANAGERS]
+ def ensure_setup(c):
+  if not c.get("setup_complete"): raise SystemExit("Pack hasn't been set up. Run: pack setup")
+-- 
+2.56.0
+

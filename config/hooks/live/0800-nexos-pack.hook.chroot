@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# Pack is staged by scripts/stage-pack.sh. Check it runs and recognises apt
+# as nexOS's native manager (needs the ID_LIKE patch in patches/pack/).
+pack --version
+native=$(python3 -c 'import sys; sys.path.insert(0, "/usr/lib/pack"); from pack.cli import detect_native_manager; print(detect_native_manager())')
+[ "$native" = apt ] || { echo "nexOS: Pack detected '$native' instead of apt." >&2; exit 1; }
+python3 -m compileall -q /usr/lib/pack
