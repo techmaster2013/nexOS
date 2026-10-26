@@ -1,5 +1,6 @@
 # live-build working trees, caches, state, and output (root only)
 /.build/
+/.lock
 /cache/
 /chroot/
 /chroot.installed_tmp_pkgs

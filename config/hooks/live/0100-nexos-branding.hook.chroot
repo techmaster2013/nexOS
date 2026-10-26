@@ -4,10 +4,11 @@ set -eu
 . /usr/lib/nexos/release.conf
 
 # /etc/os-release links to /usr/lib/os-release, which base-files owns. Divert it
-# so Debian point-release upgrades of base-files cannot restore Debian branding
+# (--no-rename: the file stays put and base-files upgrades write to the
+# .debian path) so Debian point-release upgrades cannot restore Debian branding
 # on installed systems. /etc/debian_version stays: it is factual and used by tools.
 if [ "$(dpkg-divert --truename /usr/lib/os-release)" = /usr/lib/os-release ]; then
-    dpkg-divert --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+    dpkg-divert --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
 fi
 cat > /usr/lib/os-release <<EOF
 PRETTY_NAME="$NEXOS_NAME $NEXOS_VERSION_NAME"
@@ -28,7 +29,7 @@ ln -sf ../usr/lib/os-release /etc/os-release
 # getty expands \r (kernel release) and \m (machine); keep single backslashes.
 for issue in /etc/issue /etc/issue.net; do
     if [ "$(dpkg-divert --truename "$issue")" = "$issue" ]; then
-        dpkg-divert --local --rename --divert "$issue.debian" --add "$issue"
+        dpkg-divert --local --no-rename --divert "$issue.debian" --add "$issue"
     fi
 done
 printf '%s %s \\r \\l\n\n' "$NEXOS_NAME" "$NEXOS_VERSION_NAME" > /etc/issue

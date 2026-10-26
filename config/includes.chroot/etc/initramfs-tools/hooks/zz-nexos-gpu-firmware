@@ -1,14 +1,33 @@
 #!/bin/sh
-# nexOS: keep nouveau and NVIDIA GSP firmware (~130 MB) out of the initramfs.
-# Debian's MODULES=most otherwise makes every initramfs ~230 MB, which overflows
-# the separate /boot that encrypted installs use once a second kernel arrives.
-# NVIDIA systems boot with simpledrm (Plymouth still shows) and udev loads
-# nouveau from the root filesystem, where its firmware is installed.
+# nexOS: keep NVIDIA drivers (nouveau, nova) and their GSP firmware (~130 MB)
+# out of the initramfs. Plymouth's hook queues every DRM driver, which made each
+# initramfs ~230 MB and overflows the separate /boot that encrypted installs use
+# once a second kernel arrives. NVIDIA systems show the splash through simpledrm
+# and udev loads the driver from the root filesystem, where the firmware is.
+#
+# Hooks only queue modules; mkinitramfs copies the queue after all hooks run,
+# so drop queued modules that request nvidia/ firmware. This hook sorts after
+# Plymouth's. The 0500 build hook fails if NVIDIA firmware still gets in, which
+# would reveal a change in initramfs-tools' queue handling.
 PREREQ=""
 prereqs() { echo "$PREREQ"; }
 case "$1" in
     prereqs) prereqs; exit 0 ;;
 esac
 set -e
+
+if [ -n "${__MODULES_TO_ADD:-}" ] && [ -f "$__MODULES_TO_ADD" ]; then
+    kept=$(mktemp)
+    while read -r module; do
+        if modinfo -k "$version" -F firmware "$module" 2>/dev/null | grep -q '^nvidia/'; then
+            continue
+        fi
+        printf '%s\n' "$module"
+    done < "$__MODULES_TO_ADD" > "$kept"
+    cat "$kept" > "$__MODULES_TO_ADD"
+    rm -f "$kept"
+fi
+
+# Anything copied before the hooks ran.
 rm -rf "${DESTDIR:?}/usr/lib/firmware/nvidia"
-find "${DESTDIR}/usr/lib/modules" -path '*/gpu/drm/nouveau/*' -name 'nouveau.ko*' -delete
+find "${DESTDIR}/usr/lib/modules" \( -name 'nouveau.ko*' -o -name 'nova*.ko*' \) -delete
