@@ -1,94 +1,114 @@
 # nexOS
 
-nexOS is a Linux distribution based on Debian 13 (Trixie).
+nexOS is a desktop Linux distribution built on **Debian 13 (Trixie)** for
+**x86-64**. It keeps what makes Debian useful (apt, Debian's repositories and
+security updates, a standard filesystem layout) and adds its own desktop,
+boot experience, hardware support and apps.
 
-## what nexOS is
+- GNOME 48 desktop with the nexShell extension (bottom shelf, app menu), dark
+  nexOS theme, wallpapers and fonts
+- A newer kernel and firmware from Debian's official `trixie-backports`, for
+  recent AMD laptops, plus the Broadcom `wl` driver for older MacBooks
+- nexStore for nex web apps, GNOME Software for Debian packages, Flatpaks
+  (Flathub) and firmware updates
+- Custom boot splash, installer banner and first-login welcome
 
-nexOS is meant to be a lightweight, customized Debian-based desktop with a clean GNOME setup, good hardware support, and its own branding/apps instead of just being a stock Debian install.
+**Status: in development (Build 6).** Images build and have booted on real
+hardware, but nexOS is not ready to be anyone's only operating system.
 
-current goals include:
+## Status
 
-- Debian 13 / Trixie base
-- amd64 / x86_64
-- lightweight customized GNOME desktop
-- NetworkManager + PipeWire
-- Flatpak support
-- Broadcom Wi-Fi support out of the box
-- custom nexOS Plymouth boot splash
-- nexStore
-- nexOS branding throughout the system
+| Area | State |
+| --- | --- |
+| Live ISO (UEFI and BIOS, overlayfs) with Debian Installer (graphical) | Implemented |
+| Debian Trixie base, all four archive components, security/updates/backports | Implemented |
+| Backports kernel + headers + firmware, tracked on installed systems | Implemented; GPU fix on the IdeaPad awaits hardware test |
+| Broadcom `wl` (BCM4360 etc.) via DKMS with a Linux 7.2 patch | Implemented; awaits MacBook Air test |
+| nexGNOME: nexShell, dconf defaults, wallpapers, fonts | Implemented |
+| Plymouth theme (boot, shutdown, disk unlock) | Implemented |
+| nexStore (nex web apps: install, update, uninstall, offline) | Implemented |
+| nexOS Welcome (first login) | Implemented |
+| Updates: GNOME Software for apt + Flatpak + firmware | Implemented (Debian components) |
+| nexBrowse | Planned: a Linux port of Velune. Firefox ESR is the browser until then |
+| nexConnect (nexPhone OS pairing, files, notifications) | Planned; see [docs/nexconnect.md](docs/nexconnect.md) |
+| myVenura account integration | Planned; not required for anything |
+| nexOS package repository | None yet; all packages come from Debian |
 
-## status
+## Build
 
-nexOS is currently under development.
-
-it can build as a Debian live ISO, but the project is still being tested and things may break. the current work is focused on getting a complete, reliable live userspace booting on real hardware before treating builds as usable releases.
-
-The Build 6 kernel now tracks Debian Trixie backports with matching headers and
-AMD firmware. See [kernel selection and the clean rebuild command](boot/KERNEL.md).
-The IdeaBook's 800x600/amdgpu failure under 6.12 remains pending physical
-verification with the rebuilt image.
-
-## related nex projects
-
-- **nexHTML** — the original nexOS concept, built as a website / web OS mockup
-- **nexSite** — a separate web project that came from the nexHTML era
-- **nexOS** — the actual Debian-based Linux distribution in this repo
-
-## repo layout
-
-- `auto/` — live-build configuration helpers
-- `config/package-lists/` — packages included in the live system
-- `config/hooks/` — build-time configuration and branding hooks
-- `config/includes.chroot/` — files copied directly into the live filesystem
-- `boot/` — boot-related project files / notes
-- `branding/` — branding-related project files / notes
-- `gnome/` — GNOME customization work / notes
-- `nexstore/` — nexStore work / notes
-
-## build
-
-nexOS uses Debian `live-build`.
-
-```bash
-sudo lb clean --purge
-sudo rm -f config/bootstrap config/chroot config/binary config/common config/source
-sudo lb config
-sudo lb build
+```sh
+scripts/check.sh    # static checks, seconds, no root
+scripts/build.sh    # full ISO build (sudo podman on non-Debian hosts)
+scripts/test-iso.sh # boot the result in QEMU/KVM
 ```
 
-The `auto/config`, `auto/build` and `auto/clean` helpers must retain their
-executable Git modes. The generated settings must use `trixie` and all four
-components: `main contrib non-free non-free-firmware`. `auto/config` and
-`auto/build` check these settings; do not edit generated files to repair an old
-`testing main` configuration. The commands above purge the cached bootstrap
-as well as remove and regenerate configuration. A cached root from another suite must not be reused.
-For the Fedora Podman retry command and package validation details, see
-[Build 6 build instructions](gnome/README.md#next-build-and-runtime-validation).
+The build keeps live-build's package cache in `cache/` between builds. Details,
+options and what each step verifies: [docs/building.md](docs/building.md).
 
-Package caches can be retained for ordinary unchanged-suite rebuilds, but the
-recovery command above deliberately purges them. `lb clean --all` alone preserves
-`cache/bootstrap`, including its distribution and installed packages.
+## Hardware
+
+| Machine | Notes |
+| --- | --- |
+| Lenovo IdeaPad 5 2-in-1 14AGP11 (Ryzen AI 7 445, Radeon 840M `1002:1902`) | Debian's 6.12 kernel left `amdgpu` unbound (800x600). nexOS now ships the backports 7.2 kernel and AMD firmware with early KMS. **Needs physical confirmation** of native 1920x1200, touchscreen, suspend. |
+| MacBook Air 13" 2017 (MacBookAir7,2, BCM4360) | `b43` cannot drive the BCM4360 AC PHY; nexOS ships `wl` via `broadcom-sta-dkms`. **Needs physical confirmation** of Wi-Fi. |
+
+Known limitations:
+
+- `broadcom-sta-dkms` blacklists `b43`, `b44`, `bcma`, `brcmsmac` and `ssb`
+  system-wide; old b43-only Wi-Fi and BCM4401 Ethernet need the blacklist
+  edited. With Secure Boot on, `wl` loads only after enrolling the DKMS key.
+  See [docs/kernel.md](docs/kernel.md).
+- A future backports kernel can break the `wl` DKMS build until Debian
+  updates the driver; apt reports it when it happens.
+- NVIDIA GPUs use nouveau, loaded after the initramfs; there is no
+  proprietary NVIDIA driver setup.
+
+After booting new hardware, run the checks at the end of
+[docs/kernel.md](docs/kernel.md).
+
+## How the pieces fit
+
+```
+firmware ─ GRUB (Debian signed shim) ─ backports kernel + initramfs
+        ─ Plymouth "nexos" ─ GDM ─ GNOME 48 + nexShell ─ apps
+```
+
+- **Packages:** everything is a Debian package from `deb.debian.org`;
+  `config/archives/nexos-kernel.pref` prefers `trixie-backports` only for the
+  kernel, firmware and `wl`. The same file is installed in
+  `/etc/apt/preferences.d/`, so installed systems keep following it.
+- **Installer:** Debian Installer's live installer copies the live root
+  filesystem, removes live-only packages, and runs `nexos-apt-sources` so
+  apt has every Debian suite even after an offline install.
+- **Updates:** GNOME Software (PackageKit for apt, Flatpak, fwupd) notifies and
+  installs; `sudo apt update && sudo apt full-upgrade` works as on Debian.
+- **nexStore** installs nex web apps from the
+  [nexHTML catalog](https://github.com/techmaster2013/nexHTML) into the user's
+  home; it doesn't touch system packages. See [nexstore/README.md](nexstore/README.md).
+- **Release identity:** `release.conf` is the only place the version is set.
+  It ends up in `/etc/os-release`, `/usr/lib/nexos/`, the ISO label and the
+  installer's disc info; `/usr/lib/nexos/build-info` records the commit and date.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `auto/`, `config/` | live-build configuration, hooks, packages, files for the image |
+| `scripts/` | `build.sh`, `check.sh`, `test-iso.sh`, build checks, builder container |
+| `nexstore/` | nexStore app and tests |
+| `nexos-welcome/` | first-login welcome app |
+| `branding/` | `render-assets.py` (icons, Plymouth images, installer banner) |
+| `docs/` | [building](docs/building.md), [kernel & Broadcom](docs/kernel.md), [desktop](docs/desktop.md), [branding & names](docs/branding.md), [nexConnect](docs/nexconnect.md) |
+| `release.conf` | nexOS name and version |
+| `index.html` | project landing page |
+
+## Related projects
+
+- **nexHTML**: the original web-based nexOS concept; hosts the nexStore catalog
+- **nexPhone OS**: the phone OS (prototype hardware: PiPhone); nexConnect will link it to nexOS
+- **Velune**: the browser that will become nexBrowse on Linux
+- **nexite**: a separate chat project (not the browser)
 
 ---
 
-built because apparently making an operating system sounded like a reasonable project.
-
-## Reconciled ZorinBook desktop work
-
-The live image includes nexShell (GNOME 48), wallpapers, Ubuntu fonts, fastfetch
-branding, and the nexStore runtime dependencies. The existing Plymouth theme
-and live-build `noauto` helpers are preserved. ISO labels now use nexOS and the
-live root uses overlayfs.
-
-The backup's `--security false`, `--firmware-chroot false`, and
-`--firmware-binary false` overrides are deliberately omitted: security updates
-and live-build's automatic firmware support keep their defaults. Generated
-configuration, standard live-build hook symlinks, build outputs, and Python
-caches are excluded. The backup's older staged nexStore files are replaced at
-build time from `nexstore/`. Its alternative Plymouth script and unused PNGs
-are omitted to preserve the current theme.
-
-Reconciliation alone does not verify an ISO build, boot, Plymouth rendering,
-GNOME 48 extension behavior, or the online nexStore catalog. Those require
-testing on the target Debian build/runtime environment.
+Built because apparently making an operating system sounded like a reasonable project.

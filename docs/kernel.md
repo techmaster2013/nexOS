@@ -1,4 +1,4 @@
-# Build 6: Trixie backports kernel for the IdeaBook
+# Kernel, firmware and Broadcom wl
 
 The Lenovo IdeaPad 5 2-in-1 14AGP11 physically booted Build 6, but kernel
 6.12.113+deb13-amd64 failed to initialize AMD Krackan2 [1002:1902], leaving
@@ -58,6 +58,48 @@ system for subsequent DKMS builds. Remove this bridge when backports ships the
 fixed revision and older source trees no longer need it. Only the wl module is
 compiled by normal DKMS; the kernel is Debian's signed packaged binary.
 
+## Broadcom: what ships and what it affects
+
+Audited against the Build 6 chroot (October 2026):
+
+1. **Packages.** `broadcom-sta-dkms` (backports; `-30~bpo13+1` in Build 6) with
+   `dkms` and the backports `linux-headers-amd64`; `firmware-brcm80211` for
+   chips handled by the in-kernel `brcmfmac`/`brcmsmac`; `iw` and
+   `wireless-tools` for diagnosis. `firmware-b43-installer` is not installed
+   (it downloads firmware at install time and only serves old b43 chips).
+2. **DKMS against the nexOS kernel.** Builds for `7.2.6+deb13-amd64` with the
+   compatibility bridge above; Build 6 contains
+   `/lib/modules/7.2.6+deb13-amd64/updates/dkms/wl.ko.xz`, and the kernel hook
+   fails the build if `modinfo wl` cannot find it. Each future backports
+   kernel triggers a DKMS rebuild on the installed system; a kernel API change
+   can break that again (watch `apt` output and `dkms status`).
+3. **Headers.** `linux-headers-amd64` follows the same backports pin as the
+   image, so headers always match the installed kernel; the hook checks them.
+4. **Conflicting modules.** The Debian package's
+   `/etc/modprobe.d/broadcom-sta-dkms.conf` blacklists `b43`, `b43legacy`,
+   `b44`, `bcma`, `brcmsmac` and `ssb`. BCM4313/43224/43225 (normally
+   `brcmsmac`) are also wl devices and keep working through wl. Old b43-only
+   802.11b/g chips and BCM4401 (`b44`) Fast Ethernet do not work out of the
+   box; delete the matching blacklist lines to use them. `brcmfmac` (e.g.
+   BCM4350/43602 in later MacBooks) is not blacklisted. nexOS keeps Debian's
+   file rather than editing a conffile that apt would then prompt about.
+5. **Live and installed.** wl is built into the squashfs, so the live session
+   has it, and live-installer copies it to the installed system together with
+   DKMS, headers and the patch hook for later kernels. The build-time DKMS
+   signing key is deleted from the image (it would be shared by every
+   install); DKMS creates a per-machine key on its next build. With UEFI
+   Secure Boot enabled, wl only loads after that key is enrolled with
+   `mokutil --import /var/lib/dkms/mok.pub` (the MacBookAir7,2 has no Secure
+   Boot, so it is unaffected).
+6. **Other Wi-Fi.** `firmware-linux-nonfree`/`firmware-misc-nonfree` and the
+   backports firmware family (Intel `iwlwifi`, Atheros, Realtek, MediaTek, …)
+   remain installed, and the ISO's `/firmware` pool lets Debian Installer load
+   firmware for its own network setup.
+
+The BCM4360 in the MacBookAir7,2 (PCI `14e4:43a0`) is a wl device. Physical
+confirmation is still pending: `lspci -nnk | grep -A3 -i network` should show
+`Kernel driver in use: wl`, and NetworkManager should list networks.
+
 ## Boot image checks
 
 `0500-nexos-kernel.hook.chroot` refuses a non-backports kernel, missing matching
@@ -69,13 +111,19 @@ inside it. The existing nexOS Plymouth theme is preserved. A manifest is saved
 as `/usr/share/nexos/build-kernel.txt` in the live/installed system.
 
 Live-build copies the root's `/boot/vmlinuz-*` and initramfs into `/live` and
-regenerates GRUB/ISOLINUX menus. A clean build plus the single-image check prevents
-6.12 from remaining as an accidental live default. After `lb build` completes,
-`auto/build` runs `scripts/check-live-kernel.sh`, comparing every generated live
-kernel/initramfs reference in both GRUB and ISOLINUX to the verified chroot
-files, including unversioned aliases. Do not reuse the previous
-`binary/`, chroot, squashfs or bootstrap cache. The old completed ISO may be kept
-separately as a known comparison; it is not the rebuilt image.
+regenerates GRUB/ISOLINUX menus. After `lb build` completes, `auto/build` runs
+`scripts/check-live-kernel.sh`, comparing every generated live kernel/initramfs
+reference in both GRUB and ISOLINUX to the verified chroot files, including
+unversioned aliases. `scripts/build.sh` always starts from `lb clean --all`
+(fresh chroot and binary trees); the package/bootstrap cache is reused, and
+live-build upgrades a reused bootstrap before installing packages.
+
+The same hook leaves nouveau and NVIDIA's GSP firmware out of the initramfs
+(`/etc/initramfs-tools/hooks/zz-nexos-gpu-firmware`). Under Debian's
+`MODULES=most` they made the Build 6 initramfs 230 MB, which overflows the
+~470 MiB `/boot` that Debian Installer creates for encrypted installs once a
+second kernel arrives. NVIDIA systems show the splash through simpledrm and
+load nouveau from the root filesystem.
 
 ## Validation performed before rebuilding
 
@@ -98,28 +146,13 @@ These tests did not run the new kernel, create a new ISO, boot a VM or verify
 the GPU on physical hardware. The next full build must run the final image/menu
 checks, and the IdeaBook must pass the physical checks below.
 
-## Clean rebuild on Fedora
+## Building
 
-```sh
-cd ~/nexOS
-sudo podman run --rm --privileged \
-  -v "$PWD:/work" -w /work docker.io/library/debian:trixie /bin/sh -ec '
-    apt-get update
-    apt-get install -y live-build debootstrap ca-certificates apt-utils \
-      xorriso squashfs-tools isolinux syslinux-common grub-pc-bin \
-      grub-efi-amd64-bin mtools dosfstools cpio
-    lb clean --purge
-    rm -f config/bootstrap config/chroot config/binary config/common config/source
-    lb config
-    lb build
-  '
-```
-
-Before flashing, inspect `binary/live/` and the generated
-`binary/boot/grub/grub.cfg` / `binary/isolinux/live.cfg`. There must be one live
-kernel matching the manifest and no live 6.12 entry. The separate Debian
-Installer `/install/*/vmlinuz` is not the desktop kernel. Wait for live-build's
-successful completion before using `live-image-amd64.hybrid.iso`.
+Use `scripts/build.sh` (see [building.md](building.md)). Before flashing, the
+build has already verified the boot menus; `build.log` contains the kernel
+manifest and the initramfs size printed by the kernel hook. The separate
+Debian Installer `/install/*/vmlinuz` is Debian's installer kernel, not the
+desktop kernel: live-installer copies the desktop kernel from the squashfs.
 
 ## Physical verification still required
 

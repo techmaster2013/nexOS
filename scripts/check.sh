@@ -86,19 +86,24 @@ fi
 
 # --- GNOME: extension and dconf defaults against target schemas ----------------------
 extension=$inc/usr/share/gnome-shell/extensions/nexshell@nexos
+host_schemas=false
 if [ -n "${1:-}" ]; then
     schemas=$1
 elif [ -r chroot/usr/share/glib-2.0/schemas/org.gnome.shell.gschema.xml ]; then
     schemas=chroot/usr/share/glib-2.0/schemas
 else
     schemas=/usr/share/glib-2.0/schemas
+    host_schemas=true
     echo "note  using host schemas; pass Trixie's schema directory for an exact check"
 fi
 mkdir "$tmp/schemas"
 cp "$schemas"/*.xml "$tmp/schemas/"
-for override in "$schemas"/*.gschema.override; do
-    [ ! -f "$override" ] || cp "$override" "$tmp/schemas/"
-done
+# The host distribution's vendor overrides say nothing about nexOS.
+if [ "$host_schemas" = false ]; then
+    for override in "$schemas"/*.gschema.override; do
+        [ ! -f "$override" ] || cp "$override" "$tmp/schemas/"
+    done
+fi
 cp "$extension"/schemas/*.xml "$tmp/schemas/"
 glib-compile-schemas --strict "$tmp/schemas" 2>"$tmp/gcs" || { cat "$tmp/gcs" >&2; bad "GSettings schemas"; }
 if have gjs; then
