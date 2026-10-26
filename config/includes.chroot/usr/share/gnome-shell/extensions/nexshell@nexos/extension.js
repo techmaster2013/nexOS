@@ -60,7 +60,10 @@ export default class NexShellExtension extends Extension {
             });
         this._positionShelf();
         this._refreshApps();
-        if (Main.overview.visible)
+        // GNOME opens the overview at login; nexOS starts on the desktop with the shelf.
+        if (Main.layoutManager._startingUp)
+            this._connect(Main.layoutManager, 'startup-complete', () => Main.overview.hide());
+        else if (Main.overview.visible)
             this._shelf.hide();
     }
 

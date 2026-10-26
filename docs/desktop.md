@@ -14,7 +14,8 @@ intact, and disabling nexShell falls back to stock GNOME.
   apps with focus/running indicators, and an overview button. Clicking a
   focused single-window app minimizes it; other clicks activate or cycle
   windows. Overflowing apps scroll horizontally without a scrollbar. The shelf
-  reserves screen space and hides in fullscreen and the overview.
+  reserves screen space and hides in fullscreen and the overview. Sessions
+  start on the desktop rather than in the overview GNOME opens at login.
 - Application menu: search, all apps / favorites, Files, Settings and a shelf
   settings submenu (height, width, reset). `Super+Shift+E` opens it with shelf
   settings expanded (`Super+E` stays GNOME's Home folder shortcut; `Super`

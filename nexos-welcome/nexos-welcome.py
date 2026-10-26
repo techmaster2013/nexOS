@@ -144,7 +144,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         row = Adw.ActionRow(
             title="Install nexOS",
             subtitle="Changes made here are not saved. To install, restart and choose "
-                     "“Start installer” in the boot menu.")
+                     "“Install nexOS” in the boot menu.")
         row.add_prefix(Gtk.Image.new_from_icon_name("drive-harddisk-symbolic"))
         row.set_subtitle_lines(0)
         group.add(row)
