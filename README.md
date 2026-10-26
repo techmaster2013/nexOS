@@ -11,7 +11,8 @@ boot experience, hardware support and apps.
   recent AMD laptops, plus the Broadcom `wl` driver for older MacBooks
 - nexStore for nex web apps, GNOME Software for Debian packages, Flatpaks
   (Flathub) and firmware updates
-- Custom boot splash, installer banner and first-login welcome
+- nexHTML-styled boot menus, GRUB theme and boot splash, installer banner and first-login welcome
+- [Pack](https://github.com/techmaster2013/pack) preinstalled as `pack`
 
 **Status: in development (Build 6).** Images build and have booted on real
 hardware, but nexOS is not ready to be anyone's only operating system.
@@ -29,6 +30,8 @@ hardware, but nexOS is not ready to be anyone's only operating system.
 | nexStore (nex web apps: install, update, uninstall, offline) | Implemented |
 | nexOS Welcome (first login) | Implemented |
 | Updates: GNOME Software for apt + Flatpak + firmware | Implemented (Debian components) |
+| Pack (multi-package-manager frontend), preinstalled | Implemented; pinned upstream commit + nexOS patch in `patches/pack/` |
+| nexOS branding over Debian's (boot menus, GRUB, Plymouth, login, desktop-base) | Implemented; see [docs/branding.md](docs/branding.md) for what stays Debian |
 | nexBrowse | Planned: a Linux port of Velune. Firefox ESR is the browser until then |
 | nexConnect (nexPhone OS pairing, files, notifications) | Planned; see [docs/nexconnect.md](docs/nexconnect.md) |
 | myVenura account integration | Planned; not required for anything |
@@ -97,7 +100,8 @@ firmware ─ GRUB (Debian signed shim) ─ backports kernel + initramfs
 | `scripts/` | `build.sh`, `check.sh`, `test-iso.sh`, build checks, builder container |
 | `nexstore/` | nexStore app and tests |
 | `nexos-welcome/` | first-login welcome app |
-| `branding/` | `render-assets.py` (icons, Plymouth images, installer banner) |
+| `branding/` | `render-assets.py` (icons, boot/GRUB/Plymouth images, installer banner, logos) |
+| `patches/` | pinned third-party sources and nexOS patches (Pack) |
 | `docs/` | [building](docs/building.md), [kernel & Broadcom](docs/kernel.md), [desktop](docs/desktop.md), [branding & names](docs/branding.md), [nexConnect](docs/nexconnect.md) |
 | `release.conf` | nexOS name and version |
 | `index.html` | project landing page |

@@ -50,7 +50,9 @@ One application per everyday task, all from Debian: Firefox ESR, Files
 (Nautilus), Terminal, Text Editor, Image Viewer (Loupe), Document Viewer
 (Papers), Video Player (Showtime), Archive Manager (File Roller),
 Calculator, Disks, System Monitor, Software (GNOME Software with Flatpak and
-fwupd plugins) and Settings. nexOS adds nexStore and nexOS Welcome.
+fwupd plugins) and Settings. nexOS adds nexStore, nexOS Welcome and
+[Pack](https://github.com/techmaster2013/pack) (`pack setup` on first use; apt
+stays native, other ecosystems run in Podman environments that Pack creates).
 
 nexOS Welcome (`nexos-welcome/`) autostarts once per user (dismissal stamp:
 `~/.config/nexos/welcome-done`) and can be reopened from the app menu.

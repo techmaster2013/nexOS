@@ -20,13 +20,15 @@ DEBIAN_CODENAME=$NEXOS_DEBIAN_CODENAME
 ID=nexos
 ID_LIKE=debian
 LOGO=nexos
+# nexHTML accent (#91b9ff); systemd colours "Welcome to nexOS" with it.
+ANSI_COLOR="38;2;145;185;255"
 HOME_URL="$NEXOS_HOME_URL"
 SUPPORT_URL="$NEXOS_SUPPORT_URL"
 BUG_REPORT_URL="$NEXOS_SUPPORT_URL"
 EOF
 ln -sf ../usr/lib/os-release /etc/os-release
 
-# getty expands \r (kernel release) and \m (machine); keep single backslashes.
+# getty expands \r (kernel release) and \l (tty); keep single backslashes.
 for issue in /etc/issue /etc/issue.net; do
     if [ "$(dpkg-divert --truename "$issue")" = "$issue" ]; then
         dpkg-divert --local --no-rename --divert "$issue.debian" --add "$issue"

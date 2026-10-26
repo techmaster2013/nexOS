@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+# desktop-base is required by gnome-control-center and carries Debian's
+# artwork. Override it the way Debian intends: higher-priority alternatives
+# (survive desktop-base upgrades) and diversions, never by editing its files.
+
+# Theme: wallpaper/lock screen/login/GRUB background all resolve through
+# /usr/share/desktop-base/active-theme. Debian registers its themes at 50.
+update-alternatives --install /usr/share/desktop-base/active-theme desktop-theme \
+    /usr/share/desktop-base/nexos-theme 100
+
+# Vendor logos (GDM's login logo uses logo-text-version-64.png) and emblems;
+# the slave set mirrors desktop-base's registration exactly.
+emblems=/usr/share/icons/nexos
+set -- --install /usr/share/images/vendor-logos vendor-logos /usr/share/desktop-base/nexos-logos 100
+for size in 64x64 128x128 256x256 scalable; do
+    case $size in scalable) ext=svg; name=scalable ;; *) ext=png; name=${size%x*} ;; esac
+    for variant in "" -symbolic -white; do
+        set -- "$@" --slave "/usr/share/icons/vendor/$size/emblems/emblem-vendor$variant.$ext" \
+            "emblem-vendor$variant-$name" "$emblems/$size/emblems/emblem-nexos$variant.$ext"
+    done
+done
+update-alternatives "$@"
+
+[ "$(readlink -f /usr/share/desktop-base/active-theme)" = /usr/share/desktop-base/nexos-theme ]
+[ "$(readlink -f /usr/share/images/vendor-logos)" = /usr/share/desktop-base/nexos-logos ]
+
+# Debian's wallpapers would otherwise be listed in Settings > Appearance.
+hidden=/usr/share/desktop-base/nexos-hidden-backgrounds
+mkdir -p "$hidden"
+for file in $(dpkg -L desktop-base | grep '^/usr/share/gnome-background-properties/.*\.xml$'); do
+    if [ "$(dpkg-divert --truename "$file")" = "$file" ]; then
+        dpkg-divert --local --rename --divert "$hidden/$(basename "$file")" --add "$file"
+    fi
+done
+if ls /usr/share/gnome-background-properties/debian-*.xml >/dev/null 2>&1; then
+    echo 'nexOS: Debian wallpapers are still listed.' >&2
+    exit 1
+fi
