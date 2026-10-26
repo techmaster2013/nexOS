@@ -81,6 +81,11 @@ for link in $(find "$inc" -type l); do
     target=$(readlink "$link")
     case $target in /*) [ -e "$inc$target" ] || bad "dangling image symlink $link -> $target" ;; esac
 done
+# GRUB's PNG loader reads only 8-bit RGB (colour type 2) and RGBA (6).
+for png in "$inc"/boot/grub/themes/nexos/*.png; do
+    type=$(python3 -c 'import sys; d=open(sys.argv[1],"rb").read(26); print(d[24], d[25])' "$png")
+    case $type in "8 2"|"8 6") ;; *) bad "GRUB cannot load $png (bit depth/colour type $type)" ;; esac
+done
 for file in theme.txt background.png wordmark.png menu_c.png select_c.png; do
     [ -f "$inc/boot/grub/themes/nexos/$file" ] || bad "GRUB theme file missing: $file"
 done

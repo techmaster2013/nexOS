@@ -122,7 +122,8 @@ def boot_background(width, height, glow=0.55):
 def wordmark(path, pointsize, color='#ffffff'):
     """The nexHTML wordmark: bold, tight letter spacing, trimmed."""
     run(magick, '-background', 'none', '-fill', color, '-font', font('Ubuntu-B.ttf'),
-        '-pointsize', pointsize, '-kerning', -pointsize * 0.05, 'label:nexOS', '-trim', '+repage', path)
+        '-pointsize', pointsize, '-kerning', -pointsize * 0.05, 'label:nexOS', '-trim', '+repage',
+        f'PNG32:{path}')  # GRUB's PNG loader only reads 8-bit RGB/RGBA
 
 
 def loader_bar(path, width=180, height=4):
@@ -147,7 +148,7 @@ def nine_slice(directory, prefix, radius, fill, fill_alpha, stroke, stroke_alpha
                  'w': (0, r, r, 2), 'c': (r, r, 2, 2), 'e': (r + 2, r, r, 2),
                  'sw': (0, r + 2, r, r), 's': (r, r + 2, 2, r), 'se': (r + 2, r + 2, r, r)}
         for name, (x, y, w, h) in boxes.items():
-            run(magick, full, '-crop', f'{w}x{h}+{x}+{y}', '+repage', directory / f'{prefix}_{name}.png')
+            run(magick, full, '-crop', f'{w}x{h}+{x}+{y}', '+repage', f'PNG32:{directory / f"{prefix}_{name}.png"}')
 
 
 # Plymouth
