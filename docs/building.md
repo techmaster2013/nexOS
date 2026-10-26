@@ -88,3 +88,26 @@ flatpak remotes                             # flathub
 Generated files (live-build's `config/{binary,bootstrap,chroot,common,source}`,
 staged app copies under `config/includes.chroot/usr/`, `chroot/`, `binary/`,
 `cache/`, ISO and logs) are ignored by Git; edit their sources instead.
+
+## Verification status (2026-10-26, Build 6, kernel 7.2.9)
+
+Verified in QEMU/KVM with OVMF:
+
+- Image build with all build-time checks; initramfs 115 MiB (was 230 MB).
+- Live session: GRUB (UEFI) theme and menu, Plymouth splash, GDM autologin,
+  nexShell shelf, nexOS Welcome, nexStore (catalog, install, offline errors).
+- Unattended encrypted-LVM install (Debian Installer, shipped preseed):
+  installer completes; apt sources completed by `nexos-apt-sources`;
+  live-boot/live-config removed; volume group `nexos-vg`; hostname `nexos`.
+- Installed system booted with **Secure Boot enforced** (Microsoft/Red Hat
+  keys): `EFI/nexos` shim → GRUB, "nexOS GNU/Linux" entries, nexOS theme
+  (Unifont text, see docs/branding.md), Plymouth passphrase prompt, GDM with
+  the nexOS logo, `apt update` clean, kernel tracking backports, `wl` built by
+  DKMS, Flathub configured, `pack` working, no failed units.
+
+Not verified (needs hardware or more time):
+
+- amdgpu at native resolution on the IdeaPad (Radeon 840M), touchscreen,
+  suspend; BCM4360 Wi-Fi with `wl` on the MacBook Air.
+- ISOLINUX (BIOS) menu rendering and a BIOS install.
+- Installing from USB on real firmware (including Apple EFI).
