@@ -57,6 +57,11 @@ Replaced, using Debian's own override mechanisms so package upgrades keep it:
   group the guided installer creates (`nexos-vg`).
 - Firefox ESR's "Debian packages" search engine is removed by policy.
 
+Secure Boot note: Debian's signed GRUB refuses to load fonts from disk while
+Secure Boot is enabled ("prohibited by secure boot policy"), so on those
+machines the GRUB theme draws its text in GRUB's built-in Unifont; images,
+layout and colours are unchanged. Without Secure Boot the Ubuntu fonts load.
+
 Still visibly Debian, on purpose or because changing it needs forks:
 
 - Debian Installer's dialog text ("Debian installer main menu", mirror
