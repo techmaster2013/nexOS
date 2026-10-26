@@ -11,7 +11,7 @@ grub-mkfont -s 16 -o "$theme/ubuntu-regular-16.pf2" "$fonts/Ubuntu-R.ttf"
 grub-mkfont -s 18 -o "$theme/ubuntu-mono-regular-18.pf2" "$fonts/UbuntuMono-R.ttf"
 
 # Every font and image that theme.txt names must exist.
-for name in $(sed -n 's/.*font[a-z_-]* *[:=] *"\([^"]*\)".*/\1/p' "$theme/theme.txt" | sort -u); do
+sed -n 's/.*font[a-z_-]* *[:=] *"\([^"]*\)".*/\1/p' "$theme/theme.txt" | sort -u | while read -r name; do
     file=$(printf '%s' "$name" | tr 'A-Z ' 'a-z-').pf2
     [ -s "$theme/$file" ] || { echo "nexOS GRUB theme: missing font $name ($file)" >&2; exit 1; }
 done
