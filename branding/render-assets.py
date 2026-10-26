@@ -253,12 +253,4 @@ d.mkdir(parents=True, exist_ok=True)
 (d / 'emblem-nexos-symbolic.svg').write_text(symbolic)
 (d / 'emblem-nexos-white.svg').write_text(white)
 
-# GDM login logo (white mark + wordmark, on transparent)
-with tempfile.TemporaryDirectory() as tmp:
-    mark_png, word = Path(tmp) / 'mark.png', Path(tmp) / 'word.png'
-    render_svg(white, mark_png, 64, 64)
-    wordmark(word, 52)
-    run(magick, '-background', 'none', mark_png, word, '-gravity', 'center', '+smush', 18,
-        share / 'nexos/branding/nexos-login.png')
-
 print('branding assets written')
