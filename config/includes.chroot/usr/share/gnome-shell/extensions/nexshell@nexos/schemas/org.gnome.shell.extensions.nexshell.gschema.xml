@@ -4,8 +4,9 @@
           path="/org/gnome/shell/extensions/nexshell/">
 
     <key name="nex-em" type="as">
-      <default>['&lt;Super&gt;e']</default>
-      <summary>Toggle nexEM</summary>
+      <!-- Super+E stays GNOME's "Home folder" shortcut. -->
+      <default>['&lt;Super&gt;&lt;Shift&gt;e']</default>
+      <summary>Open the nexOS menu with shelf settings</summary>
     </key>
 
     <key name="shelf-height" type="i">

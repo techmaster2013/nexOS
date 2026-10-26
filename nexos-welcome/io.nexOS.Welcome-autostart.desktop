@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=nexOS Welcome
+Comment=Shown once at first login
+Exec=nexos-welcome --autostart
+Icon=nexos
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Phase=Application
+X-GNOME-Autostart-Delay=3

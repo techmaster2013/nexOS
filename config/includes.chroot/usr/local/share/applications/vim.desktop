@@ -1,0 +1,8 @@
+# nexOS: terminal-only tool; keep it out of the application menu.
+# This copy shadows /usr/share/applications/vim.desktop (XDG_DATA_DIRS order).
+[Desktop Entry]
+Type=Application
+Name=vim
+Exec=vim
+Terminal=true
+NoDisplay=true

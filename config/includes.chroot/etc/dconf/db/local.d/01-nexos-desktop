@@ -3,6 +3,8 @@ color-scheme='prefer-dark'
 gtk-theme='Adwaita-dark'
 icon-theme='Adwaita'
 accent-color='purple'
+show-battery-percentage=true
+clock-show-weekday=true
 
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/nexos/default.svg'
@@ -15,6 +17,9 @@ picture-options='zoom'
 
 [org/gnome/desktop/wm/preferences]
 button-layout=':minimize,maximize,close'
+
+[org/gnome/desktop/peripherals/touchpad]
+tap-to-click=true
 
 [org/gnome/mutter]
 center-new-windows=true

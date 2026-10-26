@@ -24,8 +24,10 @@ export default class NexShellExtension extends Extension {
         this._shelf.add_child(this._launcher);
         this._shelf.add_child(new St.Widget({style_class: 'nex-shelf-separator'}));
         this._apps = new St.BoxLayout({style_class: 'nex-apps', y_align: Clutter.ActorAlign.CENTER});
-        this._scroll = new St.ScrollView({x_expand: true, style_class: 'nex-shelf-scroll'});
-        this._scroll.set_policy(St.PolicyType.AUTOMATIC, St.PolicyType.NEVER);
+        this._scroll = new St.ScrollView({x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'nex-shelf-scroll'});
+        // EXTERNAL scrolls overflowing apps without drawing a scrollbar under the icons.
+        this._scroll.set_policy(St.PolicyType.EXTERNAL, St.PolicyType.NEVER);
         this._scroll.set_child(this._apps);
         this._shelf.add_child(this._scroll);
         const overview = new St.Button({
@@ -188,7 +190,7 @@ export default class NexShellExtension extends Extension {
         for (const app of apps) {
             const content = new St.BoxLayout({vertical: true, style_class: 'nex-app-content',
                 x_align: Clutter.ActorAlign.CENTER});
-            content.add_child(app.create_icon_texture(26));
+            content.add_child(app.create_icon_texture(32));
             const indicator = new St.Widget({style_class: 'nex-app-indicator', x_align: Clutter.ActorAlign.CENTER});
             content.add_child(indicator);
             const button = new St.Button({style_class: 'nex-app-button', can_focus: true,

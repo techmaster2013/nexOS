@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# System-wide Flathub remote, so GNOME Software can install and update Flatpak
+# apps on live and installed systems. The .flatpakrepo carries Flathub's GPG
+# key; flatpak verifies every download against it.
+for attempt in 1 2 3; do
+    if flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; then
+        break
+    fi
+    [ "$attempt" -lt 3 ] || { echo 'nexOS: could not add the Flathub remote.' >&2; exit 1; }
+    sleep 5
+done
+flatpak remotes --system --columns=name | grep -qx flathub

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=nexOS Welcome
+Comment=Set up appearance, updates and apps
+Exec=nexos-welcome
+Icon=nexos
+Terminal=false
+Categories=GNOME;GTK;System;
+Keywords=welcome;setup;first;start;nexos;
+StartupNotify=true

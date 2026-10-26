@@ -2,7 +2,7 @@
   "uuid": "nexshell@nexos",
   "name": "nexShell",
   "description": "The nexOS desktop shell, including nexShelf and nexEM.",
-  "version": 6,
+  "version": 7,
   "shell-version": [
     "48"
   ],
