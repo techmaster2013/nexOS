@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 # --- shell scripts: syntax and executable bits -------------------------------
 scripts="auto/build auto/clean auto/config scripts/*.sh nexstore/install.sh nexos-welcome/install.sh
-    config/hooks/live/[0-9]*-nexos-*.hook.chroot
+    config/hooks/live/[0-9]*-nexos-*.hook.chroot config/hooks/live/[0-9]*-nexos-*.hook.binary
     config/includes.chroot/etc/initramfs-tools/hooks/*
     config/includes.chroot/usr/lib/nexos/nexos-apt-sources
     config/includes.chroot_before_packages/usr/src/broadcom-sta-*/nexos-linux72-compat"
@@ -36,6 +36,7 @@ for json in $(git ls-files '*.json' '*.jsonc'); do
     python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$json" 2>/dev/null || bad "invalid JSON: $json"
 done
 for xml in $(git ls-files '*.xml' '*.svg'); do
+    [ ! -L "$xml" ] || continue  # symlinks are checked below
     python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' "$xml" 2>/dev/null || bad "invalid XML: $xml"
 done
 ok "JSON and XML parse"
@@ -75,6 +76,14 @@ for icon in nexos; do
     [ -f "$inc/usr/share/icons/hicolor/scalable/apps/$icon.svg" ] || bad "icon missing: $icon"
 done
 [ -f nexstore/io.nexOS.nexStore.svg ] || bad "nexStore icon missing"
+# Absolute symlinks shipped in the image must point at files the image ships.
+for link in $(find "$inc" -type l); do
+    target=$(readlink "$link")
+    case $target in /*) [ -e "$inc$target" ] || bad "dangling image symlink $link -> $target" ;; esac
+done
+for file in theme.txt background.png wordmark.png menu_c.png select_c.png; do
+    [ -f "$inc/boot/grub/themes/nexos/$file" ] || bad "GRUB theme file missing: $file"
+done
 ok "referenced files exist"
 
 # --- stale names in shipped files (docs may describe history) -----------------------

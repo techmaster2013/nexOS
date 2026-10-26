@@ -9,6 +9,23 @@ set -eu
 # (mokutil --import /var/lib/dkms/mok.pub) before wl loads.
 rm -f /var/lib/dkms/mok.key /var/lib/dkms/mok.pub
 
+# Debian Installer's live-installer copies this root with BusyBox tar. It
+# creates hard links and "unsafe" (absolute or ../) symlinks last, in archive
+# order, and stops at the first one that fails. Debian's 7.x kernel packages
+# hard-link /boot/{vmlinuz,config}-* to /usr/lib/modules/*/, which fails when
+# /boot is its own partition (every encrypted install), leaving ~7,800 symlinks
+# uncreated, including the dynamic loader: nothing on the installed system
+# could run. Replace hard links in directories that can be separate mounts with
+# independent copies; dpkg tracks paths, not inodes.
+find /boot /home /opt /srv /tmp /var -xdev -type f -links +1 -print | while read -r file; do
+    cp -p "$file" "$file.nexos-unlink"
+    mv "$file.nexos-unlink" "$file"
+done
+if [ -n "$(find /boot /home /opt /srv /tmp /var -xdev -type f -links +1 -print -quit)" ]; then
+    echo 'nexOS: hard links remain in a directory that may be a separate partition.' >&2
+    exit 1
+fi
+
 # Refresh caches for icons and launchers added through includes.chroot.
 if command -v gtk-update-icon-cache >/dev/null; then
     gtk-update-icon-cache -q -f /usr/share/icons/hicolor

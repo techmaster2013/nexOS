@@ -100,6 +100,21 @@ The BCM4360 in the MacBookAir7,2 (PCI `14e4:43a0`) is a wl device. Physical
 confirmation is still pending: `lspci -nnk | grep -A3 -i network` should show
 `Kernel driver in use: wl`, and NetworkManager should list networks.
 
+## Installing to a separate /boot (fixed)
+
+Debian's 7.x kernel packages hard-link `/boot/vmlinuz-*` and `/boot/config-*`
+to their copies in `/usr/lib/modules/<version>/`. Debian Installer's
+live-installer copies the live root with BusyBox `tar`, which creates hard
+links and absolute/`../` symlinks last and stops at the first failure. With
+`/boot` on its own partition (every encrypted install, and the LVM and
+separate-`/boot` layouts) the hard link fails, so about 7,800 symlinks, among
+them the dynamic loader `/usr/lib64/ld-linux-x86-64.so.2`, were never created
+and nothing on the installed system could execute. This was found by an
+automated encrypted install in QEMU. `8900-nexos-cleanup` replaces hard links
+under directories that can be separate mounts with copies and fails the build
+if any remain. Installed systems are unaffected afterwards: kernel updates
+are written by dpkg and the kernel hooks on the real filesystems.
+
 ## Boot image checks
 
 `0500-nexos-kernel.hook.chroot` refuses a non-backports kernel, missing matching
