@@ -1,0 +1,14 @@
+#!/bin/sh
+# nexOS: keep nouveau and NVIDIA GSP firmware (~130 MB) out of the initramfs.
+# Debian's MODULES=most otherwise makes every initramfs ~230 MB, which overflows
+# the separate /boot that encrypted installs use once a second kernel arrives.
+# NVIDIA systems boot with simpledrm (Plymouth still shows) and udev loads
+# nouveau from the root filesystem, where its firmware is installed.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+    prereqs) prereqs; exit 0 ;;
+esac
+set -e
+rm -rf "${DESTDIR:?}/usr/lib/firmware/nvidia"
+find "${DESTDIR}/usr/lib/modules" -path '*/gpu/drm/nouveau/*' -name 'nouveau.ko*' -delete

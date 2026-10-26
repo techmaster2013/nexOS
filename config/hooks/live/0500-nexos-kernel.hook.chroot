@@ -20,13 +20,22 @@ for package in linux-headers-amd64 firmware-amd-graphics broadcom-sta-dkms; do
 done
 modinfo -k "$release" amdgpu >/dev/null
 modinfo -k "$release" wl >/dev/null
-# Plymouth remains the existing nexOS theme. Rebuild its initramfs with early
-# amdgpu and current firmware, then confirm both actually entered the archive.
+# The single initramfs rebuild for the image: early amdgpu with current
+# firmware and the nexOS Plymouth theme, confirmed inside the archive.
 update-initramfs -u -k "$release"
 lsinitramfs "/boot/initrd.img-$release" > /tmp/nexos-initramfs-files
 grep -q '/amdgpu\.ko' /tmp/nexos-initramfs-files || fail 'amdgpu module absent from initramfs.'
 grep -q 'firmware/amdgpu/' /tmp/nexos-initramfs-files || fail 'AMD firmware absent from initramfs.'
+grep -q 'plymouth/themes/nexos/logo\.png' /tmp/nexos-initramfs-files || fail 'nexOS Plymouth theme absent from initramfs.'
+grep -q 'plymouth/label' /tmp/nexos-initramfs-files || fail 'Plymouth text plugin absent from initramfs.'
+# zz-nexos-gpu-firmware keeps nouveau and its ~130 MB of GSP firmware out.
+! grep -q 'firmware/nvidia/' /tmp/nexos-initramfs-files || fail 'NVIDIA firmware still in initramfs.'
 rm /tmp/nexos-initramfs-files
+initramfs_bytes=$(stat -c %s "/boot/initrd.img-$release")
+printf 'Initramfs size: %s MiB\n' "$((initramfs_bytes / 1048576))"
+# Debian Installer's encrypted-LVM layout uses a ~470 MiB /boot; two kernels
+# plus an update must fit.
+[ "$initramfs_bytes" -lt $((140 * 1048576)) ] || printf '%s\n' 'WARNING: initramfs exceeds 140 MiB; a separate /boot may fill on kernel updates.' >&2
 mkdir -p /usr/share/nexos
 {
     printf 'Kernel release: %s\n' "$release"

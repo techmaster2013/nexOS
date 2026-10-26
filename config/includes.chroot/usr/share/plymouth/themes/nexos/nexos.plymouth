@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=nexOS
-Description=nexOS boot splash matching the web mockup
+Description=nexOS boot, shutdown and disk-unlock screen
 ModuleName=script
 
 [script]
