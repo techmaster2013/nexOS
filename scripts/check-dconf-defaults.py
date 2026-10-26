@@ -9,7 +9,7 @@ import sys
 import tempfile
 from gi.repository import Gio, GLib
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[1]  # repository root
 includes = root / 'config/includes.chroot'
 assert (includes / 'etc/dconf/profile/user').read_text().splitlines() == ['user-db:user', 'system-db:local']
 extension = includes / 'usr/share/gnome-shell/extensions/nexshell@nexos'
