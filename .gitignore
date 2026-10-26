@@ -35,15 +35,17 @@
 /config/includes.chroot/usr/bin/
 /config/includes.chroot/usr/lib/nexstore/
 /config/includes.chroot/usr/lib/nexos-welcome/
+/config/includes.chroot/usr/lib/pack/
+/config/includes.chroot/usr/share/doc/pack/
 /config/includes.chroot/usr/lib/nexos/release.conf
 /config/includes.chroot/usr/lib/nexos/build-info
 /config/includes.chroot/usr/share/applications/
 /config/includes.chroot/usr/share/icons/hicolor/scalable/apps/io.nexOS.nexStore.svg
 /config/includes.chroot/etc/xdg/autostart/io.nexOS.Welcome.desktop
 /config/includes.binary/.disk/
+/config/bootloaders/grub-pc/live-theme/
 # Empty skeleton directories created by lb config
 /config/apt/
-/config/bootloaders/
 /config/debian-installer/
 /config/includes/
 /config/includes.bootstrap/

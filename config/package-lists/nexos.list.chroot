@@ -69,6 +69,9 @@ iw
 firmware-brcm80211
 
 # Boot / branding
+# grub-common provides grub-mkfont for the GRUB theme; the bootloader itself
+# is installed by Debian Installer.
+grub-common
 plymouth
 plymouth-label
 fastfetch

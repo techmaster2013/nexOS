@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# GRUB theme fonts for installed systems, generated from the image's Ubuntu font
+# (names must match theme.txt). Images ship in includes.chroot.
+theme=/boot/grub/themes/nexos
+fonts=/usr/share/fonts/truetype/ubuntu
+grub-mkfont -s 20 -o "$theme/ubuntu-regular-20.pf2" "$fonts/Ubuntu-R.ttf"
+grub-mkfont -s 20 -o "$theme/ubuntu-bold-20.pf2" "$fonts/Ubuntu-M.ttf"
+grub-mkfont -s 16 -o "$theme/ubuntu-regular-16.pf2" "$fonts/Ubuntu-R.ttf"
+grub-mkfont -s 18 -o "$theme/ubuntu-mono-regular-18.pf2" "$fonts/UbuntuMono-R.ttf"
+
+# Every font and image that theme.txt names must exist.
+for name in $(sed -n 's/.*font[a-z_-]* *[:=] *"\([^"]*\)".*/\1/p' "$theme/theme.txt" | sort -u); do
+    file=$(printf '%s' "$name" | tr 'A-Z ' 'a-z-').pf2
+    [ -s "$theme/$file" ] || { echo "nexOS GRUB theme: missing font $name ($file)" >&2; exit 1; }
+done
+for file in $(sed -n 's/.*\(file\|desktop-image\) *[:=] *"\([^"]*\)".*/\2/p' "$theme/theme.txt"); do
+    [ -s "$theme/$file" ] || { echo "nexOS GRUB theme: missing image $file" >&2; exit 1; }
+done

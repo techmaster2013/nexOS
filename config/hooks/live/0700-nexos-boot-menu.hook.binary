@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs in binary/ in the build environment (not the chroot): generate the ISO
+# GRUB theme fonts from the image's Ubuntu font; names match theme.txt.
+set -eu
+theme=boot/grub/live-theme
+fonts=../chroot/usr/share/fonts/truetype/ubuntu
+[ -f "$theme/theme.txt" ] || { echo "nexOS: ISO GRUB theme missing; was auto/build used?" >&2; exit 1; }
+grub-mkfont -s 20 -o "$theme/ubuntu-regular-20.pf2" "$fonts/Ubuntu-R.ttf"
+grub-mkfont -s 20 -o "$theme/ubuntu-bold-20.pf2" "$fonts/Ubuntu-M.ttf"
+grub-mkfont -s 16 -o "$theme/ubuntu-regular-16.pf2" "$fonts/Ubuntu-R.ttf"
+grub-mkfont -s 18 -o "$theme/ubuntu-mono-regular-18.pf2" "$fonts/UbuntuMono-R.ttf"

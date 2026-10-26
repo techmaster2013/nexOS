@@ -1,0 +1,68 @@
+# nexOS GRUB theme — nexHTML boot surface, wordmark, glass menu card and a
+# blue selection pill. Shared by installed systems (/boot/grub/themes/nexos)
+# and the ISO boot menu (/boot/grub/live-theme, staged by auto/build).
+# Fonts (*.pf2) are generated from the Ubuntu font at build time:
+# 0700-nexos-grub-theme (installed) and 0700-nexos-boot-menu.hook.binary (ISO).
+# Images come from branding/render-assets.py.
+
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#080a0f"
+terminal-font: "Ubuntu Mono Regular 18"
+terminal-left: "10%"
+terminal-top: "10%"
+terminal-width: "80%"
+terminal-height: "80%"
+terminal-border: "0"
+
++ image {
+	left = 50%-90
+	top = 50%-230
+	width = 180
+	height = 47
+	file = "wordmark.png"
+}
+
++ boot_menu {
+	left = 50%-320
+	top = 50%-150
+	width = 640
+	height = 320
+	menu_pixmap_style = "menu_*.png"
+	item_font = "Ubuntu Regular 20"
+	item_color = "#aeb2bd"
+	selected_item_font = "Ubuntu Bold 20"
+	selected_item_color = "#ffffff"
+	selected_item_pixmap_style = "select_*.png"
+	item_height = 44
+	item_padding = 14
+	item_spacing = 6
+	icon_width = 0
+	icon_height = 0
+	item_icon_space = 0
+	scrollbar = false
+}
+
++ label {
+	id = "__timeout__"
+	left = 0
+	top = 50%+190
+	width = 100%
+	height = 24
+	align = "center"
+	color = "#aeb2bd"
+	font = "Ubuntu Regular 16"
+	text = "Starting automatically in %d seconds"
+}
+
++ label {
+	left = 0
+	top = 100%-54
+	width = 100%
+	height = 24
+	align = "center"
+	color = "#6f7584"
+	font = "Ubuntu Regular 16"
+	text = "Arrow keys to choose  ·  Enter to start  ·  E to edit  ·  C for a command line"
+}

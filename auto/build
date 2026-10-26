@@ -10,6 +10,15 @@ sh "$repo_dir/scripts/check-build-config.sh"
 usr="$repo_dir/config/includes.chroot/usr"
 (cd "$repo_dir/nexstore" && PREFIX="$usr" sh ./install.sh)
 (cd "$repo_dir/nexos-welcome" && PREFIX="$usr" sh ./install.sh)
+PREFIX="$usr" sh "$repo_dir/scripts/stage-pack.sh"
+
+# The ISO boot menu reuses the installed GRUB theme (fonts are added by
+# 0700-nexos-boot-menu.hook.binary).
+live_theme="$repo_dir/config/bootloaders/grub-pc/live-theme"
+rm -rf "$live_theme"
+install -d "$live_theme"
+cp "$repo_dir"/config/includes.chroot/boot/grub/themes/nexos/*.txt \
+   "$repo_dir"/config/includes.chroot/boot/grub/themes/nexos/*.png "$live_theme/"
 
 # Release identity and build metadata, read inside the image by the branding
 # hook, nexOS Welcome and fastfetch users via /usr/lib/nexos/.

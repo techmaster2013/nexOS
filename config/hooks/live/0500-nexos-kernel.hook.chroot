@@ -26,7 +26,7 @@ update-initramfs -u -k "$release"
 lsinitramfs "/boot/initrd.img-$release" > /tmp/nexos-initramfs-files
 grep -q '/amdgpu\.ko' /tmp/nexos-initramfs-files || fail 'amdgpu module absent from initramfs.'
 grep -q 'firmware/amdgpu/' /tmp/nexos-initramfs-files || fail 'AMD firmware absent from initramfs.'
-grep -q 'plymouth/themes/nexos/logo\.png' /tmp/nexos-initramfs-files || fail 'nexOS Plymouth theme absent from initramfs.'
+grep -q 'plymouth/themes/nexos/wordmark\.png' /tmp/nexos-initramfs-files || fail 'nexOS Plymouth theme absent from initramfs.'
 grep -q 'plymouth/label' /tmp/nexos-initramfs-files || fail 'Plymouth text plugin absent from initramfs.'
 # zz-nexos-gpu-firmware keeps nouveau and its ~130 MB of GSP firmware out.
 ! grep -q 'firmware/nvidia/' /tmp/nexos-initramfs-files || fail 'NVIDIA firmware still in initramfs.'
