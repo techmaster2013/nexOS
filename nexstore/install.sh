@@ -1,22 +1,27 @@
 #!/bin/sh
+# Install nexStore under PREFIX (default /usr). auto/build stages it into the
+# live image with PREFIX=config/includes.chroot/usr. Run from any directory.
 set -eu
 
+src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PREFIX="${PREFIX:-/usr}"
 LIBDIR="$PREFIX/lib/nexstore"
-BINDIR="$PREFIX/bin"
-APPDIR="$PREFIX/share/applications"
 
-install -d "$LIBDIR/ui" "$BINDIR" "$APPDIR"
-install -m 0755 nexstore.py "$LIBDIR/nexstore.py"
-install -m 0644 ui/index.html "$LIBDIR/ui/index.html"
-install -m 0644 ui/style.css "$LIBDIR/ui/style.css"
-install -m 0644 ui/app.js "$LIBDIR/ui/app.js"
-install -m 0644 io.nexOS.nexStore.desktop "$APPDIR/io.nexOS.nexStore.desktop"
+install -d "$LIBDIR/ui" "$PREFIX/bin" "$PREFIX/share/applications" \
+    "$PREFIX/share/icons/hicolor/scalable/apps"
+install -m 0755 "$src/nexstore.py" "$LIBDIR/nexstore.py"
+install -m 0644 "$src/nexstore_core.py" "$LIBDIR/nexstore_core.py"
+for file in index.html style.css app.js; do
+    install -m 0644 "$src/ui/$file" "$LIBDIR/ui/$file"
+done
+install -m 0644 "$src/io.nexOS.nexStore.desktop" "$PREFIX/share/applications/io.nexOS.nexStore.desktop"
+install -m 0644 "$src/io.nexOS.nexStore.svg" "$PREFIX/share/icons/hicolor/scalable/apps/io.nexOS.nexStore.svg"
 
-cat > "$BINDIR/nexstore" <<'EOF'
+# The launcher always targets the final /usr location, even when staging.
+cat > "$PREFIX/bin/nexstore" <<'LAUNCHER'
 #!/bin/sh
 exec /usr/bin/python3 /usr/lib/nexstore/nexstore.py "$@"
-EOF
-chmod 0755 "$BINDIR/nexstore"
+LAUNCHER
+chmod 0755 "$PREFIX/bin/nexstore"
 
-echo "nexStore installed."
+echo "nexStore installed to $PREFIX."

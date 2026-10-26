@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=nexStore
-Comment=HTML app store for nexOS
+GenericName=App Store
+Comment=Install and update nex web apps
 Exec=nexstore
-Icon=system-software-install
+Icon=io.nexOS.nexStore
 Terminal=false
-Categories=System;Utility;
+Categories=System;PackageManager;
+Keywords=apps;store;install;nex;
 StartupNotify=true
+StartupWMClass=io.nexOS.nexStore

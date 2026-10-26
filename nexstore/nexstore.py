@@ -1,457 +1,284 @@
 #!/usr/bin/env python3
+"""nexStore: browse, install, update and run nex HTML apps on nexOS.
+
+  nexstore            open the store
+  nexstore --app ID   run an installed app in its own window
+
+The store UI (ui/) is a local page; all network and file work happens here in
+worker threads (nexstore_core), so a slow or missing network never freezes the
+window. Messages: page -> Python via the "nexstore" script message handler,
+Python -> page via window.nexStore.render()/notify().
+"""
 
 import json
-import os
-import pathlib
-import shutil
+import subprocess
 import sys
-import urllib.request
-from urllib.parse import urlparse, parse_qs
+import threading
+import urllib.parse
+from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gtk, WebKit2, GLib
+from gi.repository import GLib, Gtk, WebKit2  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nexstore_core as core  # noqa: E402
 
 APP_ID = "io.nexOS.nexStore"
-
-CATALOG_URL = (
-    "https://raw.githubusercontent.com/"
-    "techmaster2013/nexHTML/main/store/catalog.json"
-)
-
-PACKAGE_BASE = (
-    "https://raw.githubusercontent.com/"
-    "techmaster2013/nexHTML/main/store/packages"
-)
-
-APP_BASE = (
-    "https://techmaster2013.github.io/"
-    "nexHTML/store/apps"
-)
-
-DATA_HOME = pathlib.Path(
-    os.environ.get(
-        "XDG_DATA_HOME",
-        pathlib.Path.home() / ".local/share",
-    )
-)
-
-INSTALL_DIR = DATA_HOME / "nexstore" / "apps"
-APPLICATIONS_DIR = DATA_HOME / "applications"
+UI_INDEX = Path(__file__).resolve().parent / "ui" / "index.html"
 
 
-def http_json(url):
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "nexStore/1.0"},
-    )
-
-    with urllib.request.urlopen(req, timeout=15) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
-def safe_app_id(app_id):
-    if not isinstance(app_id, str) or not app_id or not app_id[0].isalnum():
-        raise ValueError("empty app id")
-
-    allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_."
-
-    if any(char not in allowed for char in app_id):
-        raise ValueError("invalid app id")
-
-    return app_id
+def harden(webview):
+    settings = webview.get_settings()
+    settings.set_enable_developer_extras(False)
+    settings.set_allow_file_access_from_file_urls(False)
+    settings.set_allow_universal_access_from_file_urls(False)
+    settings.set_javascript_can_open_windows_automatically(False)
+    settings.set_enable_write_console_messages_to_stdout(False)
 
 
-def app_directory(app_id):
-    return INSTALL_DIR / safe_app_id(app_id)
-
-
-def desktop_path(app_id):
-    return APPLICATIONS_DIR / f"nexapp-{safe_app_id(app_id)}.desktop"
-
-
-def installed_manifest(app_id):
-    path = app_directory(app_id) / "manifest.json"
-
-    if not path.exists():
-        return None
-
+def open_externally(window, uri):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return None
+        Gtk.show_uri_on_window(window, uri, Gtk.get_current_event_time())
+    except GLib.Error as exc:
+        print(f"nexStore: cannot open {uri}: {exc.message}", file=sys.stderr)
 
 
-def installed_ids():
-    if not INSTALL_DIR.exists():
-        return []
-
-    result = []
-
-    for directory in INSTALL_DIR.iterdir():
-        if not directory.is_dir():
-            continue
-
-        if (directory / "manifest.json").exists():
-            result.append(directory.name)
-
-    return sorted(result)
-
-
-def desktop_escape(value):
-    return str(value).replace("\\", "\\\\").replace("\n", " ")
-
-
-def create_desktop_launcher(manifest):
-    app_id = safe_app_id(manifest["id"])
-    name = desktop_escape(manifest.get("name", app_id))
-    description = desktop_escape(
-        manifest.get("description", f"{name} for nexOS")
-    )
-
-    APPLICATIONS_DIR.mkdir(parents=True, exist_ok=True)
-
-    launcher = desktop_path(app_id)
-
-    launcher.write_text(
-        "\n".join([
-            "[Desktop Entry]",
-            "Type=Application",
-            f"Name={name}",
-            f"Comment={description}",
-            f"Exec=nexstore --app {app_id}",
-            "Icon=applications-internet",
-            "Terminal=false",
-            "Categories=Game;Utility;",
-            f"StartupWMClass=nexapp-{app_id}",
-            "StartupNotify=true",
-            "",
-        ]),
-        encoding="utf-8",
-    )
-
-    launcher.chmod(0o755)
-
-
-def install_app(app_id):
-    app_id = safe_app_id(app_id)
-
-    manifest = http_json(
-        f"{PACKAGE_BASE}/{app_id}.nexpkg"
-    )
-
-    if (
-        manifest.get("format") != "nexpkg"
-        or manifest.get("id") != app_id
-    ):
-        raise ValueError("invalid nexStore package")
-
-    # nexHTML packages are HTML apps hosted by nexHTML.
-    # The local manifest makes installation persistent, while the
-    # generated .desktop launcher makes the app visible to GNOME.
-    manifest["entry"] = f"{APP_BASE}/{app_id}.html"
-
-    target = app_directory(app_id)
-    target.mkdir(parents=True, exist_ok=True)
-
-    (target / "manifest.json").write_text(
-        json.dumps(
-            manifest,
-            indent=2,
-            ensure_ascii=False,
-        ) + "\n",
-        encoding="utf-8",
-    )
-
-    create_desktop_launcher(manifest)
-
-    return manifest
-
-
-def uninstall_app(app_id):
-    app_id = safe_app_id(app_id)
-
-    target = app_directory(app_id)
-    launcher = desktop_path(app_id)
-
-    if target.exists():
-        shutil.rmtree(target)
-
+def run_js(webview, script):
     try:
-        launcher.unlink()
-    except FileNotFoundError:
-        pass
-
-
-class AppWindow(Gtk.ApplicationWindow):
-    def __init__(self, manifest, application=None):
-        super().__init__(application=application)
-
-        self.manifest = manifest
-
-        app_id = manifest.get("id", "app")
-        name = manifest.get("name", app_id)
-
-        self.set_title(name)
-        self.set_default_size(900, 620)
-        self.set_size_request(420, 300)
-
-        try:
-            self.set_wmclass(
-                f"nexapp-{app_id}",
-                f"nexapp-{app_id}",
-            )
-        except Exception:
-            pass
-
-        web = WebKit2.WebView()
-
-        settings = web.get_settings()
-        settings.set_enable_javascript(True)
-
-        web.load_uri(manifest["entry"])
-
-        self.add(web)
-        self.show_all()
+        webview.evaluate_javascript(script, -1, None, None, None, None, None)
+    except (AttributeError, TypeError):  # WebKitGTK < 2.40
+        webview.run_javascript(script, None, None, None)
 
 
 class StoreWindow(Gtk.ApplicationWindow):
     def __init__(self, application):
-        super().__init__(application=application)
+        super().__init__(application=application, title="nexStore")
+        self.set_default_size(1000, 720)
+        self.set_size_request(560, 480)
+        self.set_icon_name(APP_ID)
+        self.entries = {}
+        self.catalog = None
+        self.catalog_error = None
+        self.busy = {}
 
-        self.set_title("nexStore")
-        self.set_default_size(980, 700)
-        self.set_size_request(640, 480)
-
-        self.web = WebKit2.WebView()
-
-        settings = self.web.get_settings()
-        settings.set_enable_javascript(True)
-
-        self.web.connect(
-            "decide-policy",
-            self.on_decide_policy,
-        )
-
-        self.web.connect(
-            "load-changed",
-            self.on_load_changed,
-        )
-
+        manager = WebKit2.UserContentManager()
+        manager.connect("script-message-received::nexstore", self.on_message)
+        manager.register_script_message_handler("nexstore")
+        self.web = WebKit2.WebView.new_with_user_content_manager(manager)
+        harden(self.web)
+        self.web.connect("decide-policy", self.on_decide_policy)
+        self.web.connect("context-menu", lambda *args: True)
         self.add(self.web)
-
-        ui = (
-            pathlib.Path(__file__).resolve().parent
-            / "ui"
-            / "index.html"
-        )
-
-        self.web.load_uri(ui.as_uri())
+        self.web.load_uri(UI_INDEX.as_uri())
         self.show_all()
 
-    def run_js(self, code):
+    # --- page communication -------------------------------------------------
+
+    def on_message(self, _manager, result):
         try:
-            self.web.run_javascript(
-                code,
-                None,
-                None,
-                None,
-            )
-        except Exception:
-            pass
+            message = json.loads(result.get_js_value().to_string())
+            kind, app_id = message.get("type"), message.get("id")
+        except (ValueError, AttributeError):
+            return
+        if kind in ("ready", "refresh"):
+            self.refresh()
+        elif kind in ("install", "update") and app_id in self.entries:
+            self.run_task(app_id, "installing" if kind == "install" else "updating",
+                          lambda: core.install(self.entries[app_id]),
+                          lambda manifest: f"{manifest['name']} is installed.")
+        elif kind == "uninstall" and core.valid_app_id(app_id):
+            name = self.display_name(app_id)
+            self.run_task(app_id, "removing", lambda: core.uninstall(app_id),
+                          lambda _result: f"{name} was removed.")
+        elif kind == "open" and core.valid_app_id(app_id):
+            self.open_app(app_id)
 
-    def send_installed_state(self):
-        payload = json.dumps(installed_ids())
+    def send(self, function, payload):
+        run_js(self.web, f"window.nexStore && window.nexStore.{function}({json.dumps(payload)});")
 
-        self.run_js(
-            "window.nexStoreSetInstalled && "
-            f"window.nexStoreSetInstalled({payload});"
-        )
-
-    def on_load_changed(self, webview, load_event):
-        if load_event == WebKit2.LoadEvent.FINISHED:
-            self.send_installed_state()
+    def push_state(self):
+        installed = core.installed_apps()
+        entries = list(self.entries.values())
+        state = {
+            "status": "loading" if self.catalog is None else "ready",
+            "apps": core.state_for(entries, installed, catalog_known=self.catalog is not None),
+            "busy": self.busy,
+        }
+        if self.catalog:
+            state.update(source=self.catalog.get("source"), fetchedAt=self.catalog.get("fetched_at"),
+                         error=self.catalog.get("error"), skipped=self.catalog.get("skipped", []))
+        elif self.catalog_error:
+            state.update(status="error", error=self.catalog_error)
+        self.send("render", state)
 
     def notify(self, message, ok=True):
-        payload = json.dumps(str(message))
-        state = "true" if ok else "false"
+        self.send("notify", {"message": message, "ok": ok})
 
-        self.run_js(
-            "window.nexStoreStatus && "
-            f"window.nexStoreStatus({payload}, {state});"
-        )
+    def display_name(self, app_id):
+        manifest = core.read_manifest(app_id) or {}
+        return manifest.get("name") or self.entries.get(app_id, {}).get("name") or app_id
 
-    def on_decide_policy(
-        self,
-        webview,
-        decision,
-        decision_type,
-    ):
-        if (
-            decision_type
-            != WebKit2.PolicyDecisionType.NAVIGATION_ACTION
-        ):
+    # --- work -----------------------------------------------------------------
+
+    def in_thread(self, work, done):
+        def runner():
+            try:
+                result, error = work(), None
+            except core.StoreError as exc:
+                result, error = None, str(exc)
+            except Exception as exc:  # keep the UI alive on unexpected failures
+                result, error = None, f"Unexpected error: {exc}"
+            GLib.idle_add(done, result, error)
+        threading.Thread(target=runner, daemon=True).start()
+
+    def refresh(self):
+        self.catalog, self.catalog_error = None, None
+        self.push_state()
+
+        def done(result, error):
+            if error:
+                self.catalog_error = error
+            else:
+                self.catalog = result
+                self.entries = {entry["id"]: entry for entry in result["entries"]}
+            self.push_state()
             return False
+        self.in_thread(core.load_catalog, done)
 
-        request = decision.get_request()
-        uri = request.get_uri()
+    def run_task(self, app_id, label, work, success):
+        if app_id in self.busy:
+            return
+        self.busy[app_id] = label
+        self.push_state()
 
-        if not uri.startswith("nexstore://"):
+        def done(result, error):
+            self.busy.pop(app_id, None)
+            self.push_state()
+            self.notify(error or success(result), ok=error is None)
             return False
+        self.in_thread(work, done)
 
+    def open_app(self, app_id):
+        if core.read_manifest(app_id) is None:
+            self.notify("That app is not installed.", ok=False)
+            return
+        try:
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--app", app_id],
+                             start_new_session=True)
+        except OSError as exc:
+            self.notify(f"Couldn't start the app: {exc}", ok=False)
+
+    def on_decide_policy(self, _webview, decision, decision_type):
+        if decision_type not in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,
+                                 WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        if uri.startswith(UI_INDEX.parent.as_uri()) and decision_type == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
         decision.ignore()
-
-        parsed = urlparse(uri)
-
-        action = (
-            parsed.netloc
-            or parsed.path.lstrip("/")
-        )
-
-        params = parse_qs(parsed.query)
-        app_id = params.get("id", [""])[0]
-
-        if action == "install" and app_id:
-            GLib.idle_add(
-                self.do_install,
-                app_id,
-            )
-
-        elif action == "open" and app_id:
-            GLib.idle_add(
-                self.do_open,
-                app_id,
-            )
-
-        elif action == "uninstall" and app_id:
-            GLib.idle_add(
-                self.do_uninstall,
-                app_id,
-            )
-
-        elif action == "installed":
-            GLib.idle_add(
-                self.send_installed_state,
-            )
-
-        elif action == "refresh":
-            self.web.reload()
-
+        if uri.startswith("https://"):
+            open_externally(self, uri)
         return True
-
-    def do_install(self, app_id):
-        try:
-            manifest = install_app(app_id)
-
-            self.notify(
-                f"installed "
-                f"{manifest.get('name', app_id)}"
-            )
-
-            self.send_installed_state()
-
-        except Exception as exc:
-            self.notify(
-                f"install failed: {exc}",
-                False,
-            )
-
-        return False
-
-    def do_open(self, app_id):
-        try:
-            manifest = installed_manifest(app_id)
-
-            if manifest is None:
-                self.notify(
-                    "app is not installed",
-                    False,
-                )
-                return False
-
-            AppWindow(manifest, self.get_application())
-
-        except Exception as exc:
-            self.notify(
-                f"open failed: {exc}",
-                False,
-            )
-
-        return False
-
-    def do_uninstall(self, app_id):
-        try:
-            manifest = installed_manifest(app_id)
-            name = (
-                manifest.get("name", app_id)
-                if manifest
-                else app_id
-            )
-
-            uninstall_app(app_id)
-
-            self.notify(
-                f"uninstalled {name}"
-            )
-
-            self.send_installed_state()
-
-        except Exception as exc:
-            self.notify(
-                f"uninstall failed: {exc}",
-                False,
-            )
-
-        return False
 
 
 class NexStore(Gtk.Application):
     def __init__(self):
-        super().__init__(
-            application_id=APP_ID
-        )
-
+        super().__init__(application_id=APP_ID)
         self.window = None
 
     def do_activate(self):
         if self.window is None:
             self.window = StoreWindow(self)
-
         self.window.present()
 
 
-def run_installed_app(app_id):
-    manifest = installed_manifest(app_id)
+# --- installed app runner ----------------------------------------------------
 
+ERROR_PAGE = """<!doctype html><meta charset="utf-8"><style>
+body{{margin:0;height:100vh;display:grid;place-items:center;background:#16151f;color:#eceaf4;
+font:15px Ubuntu,system-ui,sans-serif}}main{{max-width:460px;padding:24px}}p{{color:#aaa5c0}}</style>
+<main><h2>{title}</h2><p>{detail}</p></main>"""
+
+
+class AppWindow(Gtk.Window):
+    def __init__(self, manifest, uri):
+        super().__init__(title=manifest.get("name") or manifest["id"])
+        self.app_uri = uri
+        self.set_default_size(900, 640)
+        self.set_size_request(360, 280)
+        self.set_icon_name(f"nexapp-{manifest['id']}")
+        self.web = WebKit2.WebView.new_with_context(self.make_context(manifest["id"]))
+        harden(self.web)
+        self.web.connect("decide-policy", self.on_decide_policy)
+        self.web.connect("load-failed", self.on_load_failed)
+        self.add(self.web)
+        self.web.load_uri(uri)
+        self.show_all()
+
+    @staticmethod
+    def make_context(app_id):
+        # Separate storage per app: file:// pages would otherwise share one origin.
+        base = core.WEBDATA_DIR / app_id
+        try:
+            manager = WebKit2.WebsiteDataManager(base_data_directory=str(base / "data"),
+                                                 base_cache_directory=str(base / "cache"))
+            return WebKit2.WebContext.new_with_website_data_manager(manager)
+        except (TypeError, AttributeError):
+            return WebKit2.WebContext.get_default()
+
+    def on_decide_policy(self, _webview, decision, decision_type):
+        if decision_type not in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,
+                                 WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        same_page = urllib.parse.urldefrag(uri)[0] == urllib.parse.urldefrag(self.app_uri)[0]
+        if same_page and decision_type == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
+        decision.ignore()
+        if uri.startswith("https://"):
+            open_externally(self, uri)
+        return True
+
+    def on_load_failed(self, webview, _event, uri, error):
+        if error.matches(WebKit2.NetworkError.quark(), WebKit2.NetworkError.CANCELLED):
+            return False
+        detail = ("This app was installed by an older nexStore and needs the network. "
+                  "Open nexStore and choose Update to keep a copy that works offline."
+                  if uri.startswith("https://") else GLib.markup_escape_text(error.message))
+        webview.load_alternate_html(ERROR_PAGE.format(title="Can't open this app", detail=detail), uri, None)
+        return True
+
+
+def run_app(app_id):
+    manifest = core.read_manifest(app_id) if core.valid_app_id(app_id) else None
     if manifest is None:
-        print(
-            f"nexStore: {app_id} is not installed",
-            file=sys.stderr,
-        )
+        print(f"nexStore: {app_id} is not installed", file=sys.stderr)
         return 1
-
-    win = AppWindow(manifest)
-
-    win.connect(
-        "destroy",
-        Gtk.main_quit,
-    )
-
+    local = core.local_entry(app_id)
+    uri = local.as_uri() if local else manifest.get("entry", "")
+    if not (local or uri.startswith("https://")):
+        print(f"nexStore: {app_id} has no usable entry; reinstall it", file=sys.stderr)
+        return 1
+    # On Wayland the app id comes from prgname; it must match nexapp-ID.desktop.
+    GLib.set_prgname(f"nexapp-{app_id}")
+    GLib.set_application_name(manifest.get("name") or app_id)
+    window = AppWindow(manifest, uri)
+    window.connect("destroy", Gtk.main_quit)
     Gtk.main()
-
     return 0
 
 
-def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--app":
-        return run_installed_app(sys.argv[2])
-
-    app = NexStore()
-    return app.run(sys.argv)
+def main(argv):
+    if len(argv) == 3 and argv[1] == "--app":
+        return run_app(argv[2])
+    if len(argv) > 1 and argv[1] in ("-h", "--help"):
+        print(__doc__.strip().split("\n\n")[0])
+        return 0
+    return NexStore().run(argv)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv))
