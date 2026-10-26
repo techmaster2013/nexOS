@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+. /usr/lib/nexos/release.conf
+
+# /etc/os-release links to /usr/lib/os-release, which base-files owns. Divert it
+# so Debian point-release upgrades of base-files cannot restore Debian branding
+# on installed systems. /etc/debian_version stays: it is factual and used by tools.
+if [ "$(dpkg-divert --truename /usr/lib/os-release)" = /usr/lib/os-release ]; then
+    dpkg-divert --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+fi
+cat > /usr/lib/os-release <<EOF
+PRETTY_NAME="$NEXOS_NAME $NEXOS_VERSION_NAME"
+NAME="$NEXOS_NAME"
+VERSION_ID="$NEXOS_VERSION"
+VERSION="$NEXOS_VERSION_NAME (Debian $NEXOS_DEBIAN_VERSION $NEXOS_DEBIAN_CODENAME)"
+VERSION_CODENAME=$NEXOS_DEBIAN_CODENAME
+DEBIAN_CODENAME=$NEXOS_DEBIAN_CODENAME
+ID=nexos
+ID_LIKE=debian
+LOGO=nexos
+HOME_URL="$NEXOS_HOME_URL"
+SUPPORT_URL="$NEXOS_SUPPORT_URL"
+BUG_REPORT_URL="$NEXOS_SUPPORT_URL"
+EOF
+ln -sf ../usr/lib/os-release /etc/os-release
+
+# getty expands \r (kernel release) and \m (machine); keep single backslashes.
+for issue in /etc/issue /etc/issue.net; do
+    if [ "$(dpkg-divert --truename "$issue")" = "$issue" ]; then
+        dpkg-divert --local --rename --divert "$issue.debian" --add "$issue"
+    fi
+done
+printf '%s %s \\r \\l\n\n' "$NEXOS_NAME" "$NEXOS_VERSION_NAME" > /etc/issue
+printf '%s %s\n' "$NEXOS_NAME" "$NEXOS_VERSION_NAME" > /etc/issue.net
+
+# Debian's login banner names "the Debian GNU/Linux system"; nexOS is built
+# from Debian packages, so say both.
+cat > /etc/motd <<EOF
+
+$NEXOS_NAME $NEXOS_VERSION_NAME is built on Debian GNU/Linux $NEXOS_DEBIAN_VERSION ($NEXOS_DEBIAN_CODENAME).
+The programs included are free software; the exact distribution terms for
+each program are described in the files in /usr/share/doc/*/copyright.
+
+nexOS comes with ABSOLUTELY NO WARRANTY, to the extent permitted by
+applicable law.
+EOF
+
+systemctl enable NetworkManager

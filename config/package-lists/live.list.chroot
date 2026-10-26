@@ -1,4 +1,3 @@
-live-boot
-live-config
-live-config-systemd
-systemd-sysv
+# Intentionally empty. lb config regenerates this file with live-boot and
+# live-config whenever it is missing, which would keep them on installed
+# systems. The live-only packages are in live.list.chroot_live.

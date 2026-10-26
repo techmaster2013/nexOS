@@ -1,0 +1,86 @@
+# nexOS desktop packages, installed in both the live session and installed
+# systems. Kernel image/header metapackages are scheduled by auto/config;
+# live-session-only packages are in live.list.chroot_live.
+
+# Base
+initramfs-tools
+systemd
+systemd-sysv
+sudo
+curl
+wget
+git
+htop
+pciutils
+usbutils
+# apt backend for GNOME Software updates
+packagekit
+
+# GNOME core — deliberately avoid the full GNOME application bundle
+gnome-shell
+gdm3
+dconf-cli
+gsettings-desktop-schemas
+adwaita-icon-theme
+gnome-themes-extra
+mutter
+gnome-session
+gnome-settings-daemon
+gnome-control-center
+network-manager
+# Advanced network settings (VPN, bonds, static routes) beyond GNOME Settings
+nm-connection-editor
+
+# Everyday applications (one per task)
+nautilus
+gnome-terminal
+gnome-text-editor
+loupe
+papers
+showtime
+file-roller
+gnome-calculator
+gnome-disk-utility
+gnome-system-monitor
+firefox-esr
+
+# Software installation and updates: GNOME Software handles apt (PackageKit),
+# Flatpak and firmware (fwupd) updates; nexStore handles nex HTML apps.
+gnome-software
+gnome-software-plugin-flatpak
+gnome-software-plugin-fwupd
+flatpak
+
+# Audio
+pipewire
+pipewire-audio
+wireplumber
+
+# Hardware: wl source + matching kernel headers; do not drop non-free components
+dkms
+firmware-linux
+firmware-amd-graphics
+firmware-linux-nonfree
+firmware-misc-nonfree
+broadcom-sta-dkms
+wireless-tools
+iw
+# Broadcom/Cypress firmware for brcmfmac/brcmsmac (separate from the wl driver)
+firmware-brcm80211
+
+# Boot / branding
+plymouth
+plymouth-label
+fastfetch
+# Ubuntu font family is in Debian non-free, not an Ubuntu repository
+fonts-ubuntu
+fonts-noto-color-emoji
+
+# nexOS applications (nexStore, nexOS Welcome) runtime
+python3
+python3-gi
+gir1.2-gtk-3.0
+gir1.2-webkit2-4.1
+gir1.2-gtk-4.0
+gir1.2-adw-1
+gnupg

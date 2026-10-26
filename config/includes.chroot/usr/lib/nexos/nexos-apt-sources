@@ -1,0 +1,67 @@
+#!/bin/sh
+# Make sure an installed nexOS can update: Debian Trixie, trixie-updates,
+# trixie-security and trixie-backports (kernel/firmware/wl track backports via
+# /etc/apt/preferences.d/nexos-kernel.pref). Existing entries, including a
+# user-chosen mirror, are kept; only missing suites are added, so `apt update`
+# never sees duplicate targets. CD-ROM entries are disabled.
+#
+# Usage: nexos-apt-sources [--check]
+#   --check  report missing suites and exit 1 if any; change nothing.
+# Called by Debian Installer (preseed late_command) and safe to rerun.
+set -eu
+
+check_only=false
+[ "${1:-}" = --check ] && check_only=true
+
+codename=trixie
+components="main contrib non-free non-free-firmware"
+keyring=/usr/share/keyrings/debian-archive-keyring.pgp
+target=/etc/apt/sources.list.d/nexos-debian.sources
+
+configured=$(apt-get indextargets --no-release-info \
+    --format '$(RELEASE) $(COMPONENT) $(REPO_URI)' 'Identifier: Packages' 2>/dev/null |
+    grep -v ' cdrom:' | sort -u || true)
+
+missing=
+for suite in "$codename" "$codename-updates" "$codename-security" "$codename-backports"; do
+    if ! printf '%s\n' "$configured" | grep -q "^$suite main "; then
+        missing="$missing $suite"
+    fi
+done
+missing=${missing# }
+
+if [ -z "$missing" ]; then
+    echo "nexOS apt sources OK."
+    exit 0
+fi
+echo "Missing Debian suites: $missing"
+$check_only && exit 1
+[ "$(id -u)" -eq 0 ] || { echo "Run as root to add them." >&2; exit 1; }
+
+# An offline installation leaves only commented examples and a CD-ROM entry.
+if [ -f /etc/apt/sources.list ]; then
+    sed -i 's/^\(deb\(-src\)\{0,1\} cdrom:\)/# \1/' /etc/apt/sources.list
+fi
+
+main_suites=
+security=no
+for suite in $missing; do
+    case $suite in
+        *-security) security=yes ;;
+        *) main_suites="$main_suites $suite" ;;
+    esac
+done
+
+[ -f "$target" ] || echo "# Added by nexos-apt-sources: Debian suites nexOS needs for updates." > "$target"
+{
+    if [ -n "$main_suites" ]; then
+        printf '\nTypes: deb\nURIs: https://deb.debian.org/debian/\nSuites:%s\n' "$main_suites"
+        printf 'Components: %s\nSigned-By: %s\n' "$components" "$keyring"
+    fi
+    if [ "$security" = yes ]; then
+        printf '\nTypes: deb\nURIs: https://security.debian.org/debian-security/\nSuites: %s-security\n' "$codename"
+        printf 'Components: %s\nSigned-By: %s\n' "$components" "$keyring"
+    fi
+} >> "$target"
+chmod 0644 "$target"
+echo "Added $missing to $target."

@@ -1,0 +1,6 @@
+# Live-session-only packages. live-build records them in
+# live/filesystem.packages-remove; Debian Installer's live-installer purges
+# them from the installed system (finish-install.d/14remove-live-packages).
+live-boot
+live-config
+live-config-systemd

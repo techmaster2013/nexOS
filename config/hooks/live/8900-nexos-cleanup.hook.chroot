@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# DKMS generated a module-signing key while building wl in the image. Every
+# install would share that private key, so anyone could sign modules trusted by
+# a machine that enrolled it. Remove it; DKMS creates a per-machine key on the
+# next build (kernel update) and wl from the image keeps working without
+# Secure Boot. With Secure Boot enabled, the per-machine key must be enrolled
+# (mokutil --import /var/lib/dkms/mok.pub) before wl loads.
+rm -f /var/lib/dkms/mok.key /var/lib/dkms/mok.pub
+
+# Refresh caches for icons and launchers added through includes.chroot.
+gtk-update-icon-cache -q -f /usr/share/icons/hicolor
+update-desktop-database -q /usr/share/applications
