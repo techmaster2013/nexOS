@@ -4,7 +4,12 @@ set -eu
 config_dir=${1:-config}
 fail() {
     printf '%s\n' "nexOS build configuration: $*" >&2
-    printf '%s\n' 'Run lb clean --purge, remove config/{bootstrap,chroot,binary,common,source}, then lb config.' >&2
+    printf '%s\n' 'scripts/build.sh regenerates config/{bootstrap,chroot,binary,common,source} from auto/config.' >&2
+    exit 1
+}
+fail_cache() {
+    printf '%s\n' "nexOS build cache: $*" >&2
+    printf '%s\n' 'This cache cannot be reused. Rebuild with: scripts/build.sh --purge-cache' >&2
     exit 1
 }
 for helper in auto/config auto/build auto/clean; do
@@ -43,9 +48,9 @@ esac
 # live-build can restore cache/bootstrap even after lb clean --all. Check the
 # cached root itself, not the current config or the host/container OS release.
 if [ -d cache/bootstrap ]; then
-    [ -r cache/bootstrap/etc/os-release ] || fail 'bootstrap cache has no readable OS identity; purge it.'
+    [ -r cache/bootstrap/etc/os-release ] || fail_cache 'bootstrap cache has no readable OS identity.'
     cached_suite=$( . ./cache/bootstrap/etc/os-release; printf '%s' "${VERSION_CODENAME:-}" )
-    [ "$cached_suite" = trixie ] || fail "bootstrap cache is $cached_suite, not trixie; purge it."
-    [ -s cache/bootstrap/etc/ssl/certs/ca-certificates.crt ] || fail 'bootstrap cache lacks CA certificates; purge it.'
+    [ "$cached_suite" = trixie ] || fail_cache "bootstrap cache is $cached_suite, not trixie."
+    [ -s cache/bootstrap/etc/ssl/certs/ca-certificates.crt ] || fail_cache 'bootstrap cache lacks CA certificates.'
 fi
 printf '%s\n' 'nexOS repositories OK: trixie; main contrib non-free non-free-firmware; security and firmware enabled.'

@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$repo_dir/release.conf"
+
 lb config noauto \
   --mode debian \
   --distribution trixie \
@@ -27,13 +30,13 @@ lb config noauto \
   --apt-recommends true \
   --bootappend-live "boot=live components quiet splash" \
   --memtest none \
-  --iso-application "nexOS" \
-  --iso-publisher "nexOS Project" \
-  --iso-volume "NexOS-Storage" \
+  --iso-application "$NEXOS_NAME $NEXOS_VERSION_NAME" \
+  --iso-publisher "nexOS Project; $NEXOS_HOME_URL" \
+  --iso-volume "$NEXOS_NAME $NEXOS_VERSION amd64" \
   "$@"
 
 # Use overlayfs for the live root filesystem.
 sed -i 's/^LB_UNION_FILESYSTEM=.*/LB_UNION_FILESYSTEM="overlay"/' config/chroot
 
 # Refuse stale testing/main-only configurations before starting an image build.
-sh "$(dirname -- "$0")/../scripts/check-build-config.sh"
+sh "$repo_dir/scripts/check-build-config.sh"

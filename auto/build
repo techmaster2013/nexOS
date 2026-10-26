@@ -1,12 +1,36 @@
 #!/bin/sh
 set -e
 
-# Stage nexStore from its canonical sources before live-build copies includes.
+# Stage generated files from their canonical sources before live-build copies
+# includes. Everything written here is ignored by Git; edit the sources instead.
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$repo_dir/release.conf"
 sh "$repo_dir/scripts/check-build-config.sh"
-(
-  cd "$repo_dir/nexstore"
-  PREFIX="$repo_dir/config/includes.chroot/usr" sh ./install.sh
-)
+
+usr="$repo_dir/config/includes.chroot/usr"
+(cd "$repo_dir/nexstore" && PREFIX="$usr" sh ./install.sh)
+(cd "$repo_dir/nexos-welcome" && PREFIX="$usr" sh ./install.sh)
+
+# Release identity and build metadata, read inside the image by the branding
+# hook, nexOS Welcome and fastfetch users via /usr/lib/nexos/.
+install -d "$usr/lib/nexos"
+install -m 0644 "$repo_dir/release.conf" "$usr/lib/nexos/release.conf"
+commit=$(git -c safe.directory="$repo_dir" -C "$repo_dir" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+if [ "$commit" != unknown ] && [ -n "$(git -c safe.directory="$repo_dir" -C "$repo_dir" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    commit="$commit-dirty"
+fi
+build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+cat > "$usr/lib/nexos/build-info" <<EOF
+NEXOS_BUILD_COMMIT="$commit"
+NEXOS_BUILD_DATE="$build_date"
+EOF
+
+# Debian Installer and apt-cdrom show this label; live-build would otherwise
+# write "Debian GNU/Linux <nexOS VERSION_ID>", mixing both identities.
+install -d "$repo_dir/config/includes.binary/.disk"
+printf '%s %s (Debian %s "%s") - amd64 LIVE/INSTALL %s\n' \
+    "$NEXOS_NAME" "$NEXOS_VERSION_NAME" "$NEXOS_DEBIAN_VERSION" "$NEXOS_DEBIAN_CODENAME" \
+    "$(date -u +%Y%m%d)" > "$repo_dir/config/includes.binary/.disk/info"
+
 lb build noauto "$@"
 sh "$repo_dir/scripts/check-live-kernel.sh"
