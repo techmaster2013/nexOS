@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="body" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#a9adc6"/><stop offset="1" stop-color="#565b7a"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.26"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="1" r="0.55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><path d="M39 9h50a28 28 0 0 1 28 28v50a28 28 0 0 1 -28 28h-50a28 28 0 0 1 -28 -28v-50a28 28 0 0 1 28 -28z"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <path d="M39 9h50a28 28 0 0 1 28 28v50a28 28 0 0 1 -28 28h-50a28 28 0 0 1 -28 -28v-50a28 28 0 0 1 28 -28z" transform="translate(0 3)" fill="#0b0a12" fill-opacity="0.45" filter="url(#shadow)"/>
+  <path d="M39 9h50a28 28 0 0 1 28 28v50a28 28 0 0 1 -28 28h-50a28 28 0 0 1 -28 -28v-50a28 28 0 0 1 28 -28z" fill="url(#body)" fill-opacity="0.93"/>
+  <g clip-path="url(#clip)">
+    <path d="M0 0H128V54C96 44 40 62 0 50Z" fill="url(#sheen)"/>
+    <rect width="128" height="128" fill="url(#glow)"/>
+  </g>
+  <path d="M39 9h50a28 28 0 0 1 28 28v50a28 28 0 0 1 -28 28h-50a28 28 0 0 1 -28 -28v-50a28 28 0 0 1 28 -28z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <g transform="translate(0 1.5)" opacity="0.3" filter="url(#lift)"><g fill="#0b0a12" stroke="#0b0a12"><path fill-rule="evenodd" fill="#ffffff" d="M84.46 53.90L92.34 55.85L92.34 68.15L84.46 70.10L84.19 70.74L88.39 77.69L79.69 86.39L72.74 82.19L72.10 82.46L70.15 90.34L57.85 90.34L55.90 82.46L55.26 82.19L48.31 86.39L39.61 77.69L43.81 70.74L43.54 70.10L35.66 68.15L35.66 55.85L43.54 53.90L43.81 53.26L39.61 46.31L48.31 37.61L55.26 41.81L55.90 41.54L57.85 33.66L70.15 33.66L72.10 41.54L72.74 41.81L79.69 37.61L88.39 46.31L84.19 53.26ZM73 62a9 9 0 1 0 -18 0a9 9 0 1 0 18 0Z"/></g></g>
+  <path fill-rule="evenodd" fill="#ffffff" d="M84.46 53.90L92.34 55.85L92.34 68.15L84.46 70.10L84.19 70.74L88.39 77.69L79.69 86.39L72.74 82.19L72.10 82.46L70.15 90.34L57.85 90.34L55.90 82.46L55.26 82.19L48.31 86.39L39.61 77.69L43.81 70.74L43.54 70.10L35.66 68.15L35.66 55.85L43.54 53.90L43.81 53.26L39.61 46.31L48.31 37.61L55.26 41.81L55.90 41.54L57.85 33.66L70.15 33.66L72.10 41.54L72.74 41.81L79.69 37.61L88.39 46.31L84.19 53.26ZM73 62a9 9 0 1 0 -18 0a9 9 0 1 0 18 0Z"/>
+</svg>

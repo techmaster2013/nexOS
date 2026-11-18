@@ -29,6 +29,7 @@ fi
 # Refresh caches for icons and launchers added through includes.chroot.
 if command -v gtk-update-icon-cache >/dev/null; then
     gtk-update-icon-cache -q -f /usr/share/icons/hicolor
+    gtk-update-icon-cache -q -f /usr/share/icons/nexGlass
 fi
 if command -v update-desktop-database >/dev/null; then
     update-desktop-database -q /usr/share/applications

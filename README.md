@@ -6,7 +6,7 @@ security updates, a standard filesystem layout) and adds its own desktop,
 boot experience, hardware support and apps.
 
 - GNOME 48 desktop with the nexShell extension (bottom shelf, app menu), dark
-  nexOS theme, wallpapers and fonts
+  nexOS theme, nexGlass icons, wallpapers and fonts
 - A newer kernel and firmware from Debian's official `trixie-backports`, for
   recent AMD laptops, plus the Broadcom `wl` driver for older MacBooks
 - nexStore for nex web apps, GNOME Software for Debian packages, Flatpaks

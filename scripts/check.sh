@@ -53,7 +53,7 @@ fi
 
 # --- Python ------------------------------------------------------------------------
 for py in nexstore/nexstore.py nexstore/nexstore_core.py nexos-welcome/nexos-welcome.py \
-          branding/render-assets.py scripts/check-dconf-defaults.py; do
+          branding/render-assets.py branding/render-icons.py scripts/check-dconf-defaults.py; do
     python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$py" || bad "python syntax: $py"
 done
 python3 -m unittest discover -s nexstore/tests >"$tmp/unit" 2>&1 || { cat "$tmp/unit" >&2; bad "nexStore unit tests"; }
@@ -76,6 +76,11 @@ for icon in nexos; do
     [ -f "$inc/usr/share/icons/hicolor/scalable/apps/$icon.svg" ] || bad "icon missing: $icon"
 done
 [ -f nexstore/io.nexOS.nexStore.svg ] || bad "nexStore icon missing"
+icon_theme=$(sed -n "s/^icon-theme='\(.*\)'$/\1/p" $inc/etc/dconf/db/local.d/*)
+case $icon_theme in
+    Adwaita) ;;
+    *) [ -f "$inc/usr/share/icons/$icon_theme/index.theme" ] || bad "dconf icon theme missing: $icon_theme" ;;
+esac
 # Absolute symlinks shipped in the image must point at files the image ships.
 for link in $(find "$inc" -type l); do
     target=$(readlink "$link")

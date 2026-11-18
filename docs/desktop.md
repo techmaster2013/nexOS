@@ -34,7 +34,7 @@ database built from `config/includes.chroot/etc/dconf/db/local.d/`:
 | File | Sets |
 | --- | --- |
 | `00-nexos-fonts` | Ubuntu font family (Debian `fonts-ubuntu`, non-free) |
-| `01-nexos-desktop` | dark style, purple accent, wallpapers, lock screen, window buttons, tap-to-click, battery %, weekday in clock, centered new windows |
+| `01-nexos-desktop` | dark style, purple accent, nexGlass icons, wallpapers, lock screen, window buttons, tap-to-click, battery %, weekday in clock, centered new windows |
 | `02-nexos-shell` | nexShell enabled, favorites (Firefox ESR, Files, Terminal, nexStore, Settings) |
 
 No keys are locked and no per-user database is shipped, so users' own changes
