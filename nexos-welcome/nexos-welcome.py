@@ -143,10 +143,13 @@ class WelcomeWindow(Adw.ApplicationWindow):
         group = Adw.PreferencesGroup(title="You are running the live system")
         row = Adw.ActionRow(
             title="Install nexOS",
-            subtitle="Changes made here are not saved. To install, restart and choose "
-                     "“Install nexOS” in the boot menu.")
+            subtitle="Changes made here are not saved. nexOS Installer puts nexOS on this "
+                     "computer's disk in about 10 minutes.")
         row.add_prefix(Gtk.Image.new_from_icon_name("drive-harddisk-symbolic"))
         row.set_subtitle_lines(0)
+        install = self.button("Install nexOS", "nexos-installer")
+        install.add_css_class("suggested-action")
+        row.add_suffix(install)
         group.add(row)
         return group
 

@@ -1,0 +1,11 @@
+# Live session only: nexos-install-backend deletes this file (and runs
+# `dconf update`) on installed systems. Pins nexOS Installer first and never
+# locks the screen: the live password is not something people know.
+[org/gnome/shell]
+favorite-apps=['io.nexOS.Installer.desktop', 'firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'io.nexOS.nexStore.desktop', 'org.gnome.Settings.desktop']
+
+[org/gnome/shell/extensions/nexshell]
+menu-pinned=['io.nexOS.Installer.desktop', 'firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.TextEditor.desktop', 'io.nexOS.nexStore.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Loupe.desktop', 'org.gnome.Papers.desktop', 'org.gnome.Showtime.desktop', 'org.gnome.Software.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.DiskUtility.desktop', 'org.gnome.FileRoller.desktop', 'io.nexOS.Welcome.desktop']
+
+[org/gnome/desktop/screensaver]
+lock-enabled=false

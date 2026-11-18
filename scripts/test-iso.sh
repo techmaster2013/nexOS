@@ -9,12 +9,16 @@
 #     --headless      no window; serial console on stdio (add console=ttyS0 to
 #                     the kernel line in the boot menu to see the login prompt)
 #     --memory MiB    default 4096
+#     --size WxH      initial display size (default 1600x900; resizing the
+#                     window still changes the guest resolution)
+#     --qmp SOCKET    also listen for QMP on a UNIX socket, so scripts can take
+#                     screenshots and send input while the window stays usable
 # ISO defaults to live-image-amd64.hybrid.iso in the repository root.
 set -eu
 
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 iso=$repo/live-image-amd64.hybrid.iso
-firmware=uefi disk= boot=iso display="-display gtk" memory=4096
+firmware=uefi disk= boot=iso display="-display gtk" memory=4096 qmp= size=1600x900
 while [ $# -gt 0 ]; do
     case $1 in
         --bios) firmware=bios ;;
@@ -22,7 +26,9 @@ while [ $# -gt 0 ]; do
         --boot-disk) boot=disk ;;
         --headless) display="-display none -serial stdio" ;;
         --memory) memory=$2; shift ;;
-        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        --qmp) qmp=$2; shift ;;
+        --size) size=$2; shift ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         -*) echo "unknown option: $1" >&2; exit 2 ;;
         *) iso=$1 ;;
     esac
@@ -30,8 +36,9 @@ while [ $# -gt 0 ]; do
 done
 
 set -- -enable-kvm -machine q35 -cpu host -smp 4 -m "$memory" \
-    -device virtio-vga -device qemu-xhci -device usb-tablet \
+    -device "virtio-vga,xres=${size%x*},yres=${size#*x}" -device qemu-xhci -device usb-tablet \
     -nic user,model=virtio-net-pci $display
+[ -z "$qmp" ] || set -- "$@" -qmp "unix:$qmp,server=on,wait=off"
 
 if [ "$firmware" = uefi ]; then
     code=
@@ -42,8 +49,9 @@ if [ "$firmware" = uefi ]; then
     vars_template=$(dirname "$code")/$(basename "$code" | sed 's/CODE/VARS/')
     # UEFI variables persist per disk so an installed system keeps its boot entry.
     vars=${disk:+$disk.efivars}
-    vars=${vars:-$(mktemp --suffix=.efivars)}
-    [ -f "$vars" ] || cp "$vars_template" "$vars"
+    # Without a disk, a fresh copy per run (mktemp's empty file would not boot).
+    vars=${vars:-$(mktemp -d)/vars.fd}
+    [ -s "$vars" ] || cp "$vars_template" "$vars"
     set -- "$@" -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$vars"
 fi
 

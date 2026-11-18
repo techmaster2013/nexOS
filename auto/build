@@ -10,6 +10,7 @@ sh "$repo_dir/scripts/check-build-config.sh"
 usr="$repo_dir/config/includes.chroot/usr"
 (cd "$repo_dir/nexstore" && PREFIX="$usr" sh ./install.sh)
 (cd "$repo_dir/nexos-welcome" && PREFIX="$usr" sh ./install.sh)
+(cd "$repo_dir/nexos-installer" && PREFIX="$usr" sh ./install.sh)
 PREFIX="$usr" sh "$repo_dir/scripts/stage-pack.sh"
 
 # The ISO boot menu reuses the installed GRUB theme (fonts are added by

@@ -5,8 +5,11 @@ nexOS is a desktop Linux distribution built on **Debian 13 (Trixie)** for
 security updates, a standard filesystem layout) and adds its own desktop,
 boot experience, hardware support and apps.
 
-- GNOME 48 desktop with the nexShell extension (bottom shelf, app menu), dark
-  nexOS theme, nexGlass icons, wallpapers and fonts
+- nexGNOME: GNOME 48 with the nexShell extension — a bottom taskbar and
+  nexMenu that feel familiar coming from Windows 11, nexEM to edit the
+  taskbar, the dark nexOS theme, nexGlass icons, wallpapers and fonts
+- nexOS Installer: a graphical installer in the live session (erase disk,
+  optional encryption, works offline); Debian Installer stays for advanced setups
 - A newer kernel and firmware from Debian's official `trixie-backports`, for
   recent AMD laptops, plus the Broadcom `wl` driver for older MacBooks
 - nexStore for nex web apps, GNOME Software for Debian packages, Flatpaks
@@ -22,6 +25,7 @@ hardware, but nexOS is not ready to be anyone's only operating system.
 | Area | State |
 | --- | --- |
 | Live ISO (UEFI and BIOS, overlayfs) with Debian Installer (graphical) | Implemented |
+| nexOS Installer (live session; erase disk, LUKS2, UEFI/BIOS, offline) | Implemented; VM-tested, needs hardware test |
 | Debian Trixie base, all four archive components, security/updates/backports | Implemented |
 | Backports kernel + headers + firmware, tracked on installed systems | Implemented; GPU fix on the IdeaPad awaits hardware test |
 | Broadcom `wl` (BCM4360 etc.) via DKMS with a Linux 7.2 patch | Implemented; awaits MacBook Air test |
@@ -80,9 +84,11 @@ firmware ─ GRUB (Debian signed shim) ─ backports kernel + initramfs
   `config/archives/nexos-kernel.pref` prefers `trixie-backports` only for the
   kernel, firmware and `wl`. The same file is installed in
   `/etc/apt/preferences.d/`, so installed systems keep following it.
-- **Installer:** Debian Installer's live installer copies the live root
-  filesystem, removes live-only packages, and runs `nexos-apt-sources` so
-  apt has every Debian suite even after an offline install.
+- **Installer:** nexOS Installer (live session) and Debian Installer's live
+  installer (boot menu, "Advanced install") both copy the live root
+  filesystem, remove live-only packages, install GRUB from the ISO's pool and
+  run `nexos-apt-sources` so apt has every Debian suite even after an offline
+  install. See [docs/installer.md](docs/installer.md).
 - **Updates:** GNOME Software (PackageKit for apt, Flatpak, fwupd) notifies and
   installs; `sudo apt update && sudo apt full-upgrade` works as on Debian.
 - **nexStore** installs nex web apps from the
@@ -100,9 +106,10 @@ firmware ─ GRUB (Debian signed shim) ─ backports kernel + initramfs
 | `scripts/` | `build.sh`, `check.sh`, `test-iso.sh`, build checks, builder container |
 | `nexstore/` | nexStore app and tests |
 | `nexos-welcome/` | first-login welcome app |
+| `nexos-installer/` | nexOS Installer (window and root backend) |
 | `branding/` | `render-assets.py` (icons, boot/GRUB/Plymouth images, installer banner, logos) |
 | `patches/` | pinned third-party sources and nexOS patches (Pack) |
-| `docs/` | [building](docs/building.md), [kernel & Broadcom](docs/kernel.md), [desktop](docs/desktop.md), [branding & names](docs/branding.md), [nexConnect](docs/nexconnect.md) |
+| `docs/` | [building](docs/building.md), [kernel & Broadcom](docs/kernel.md), [desktop](docs/desktop.md), [installer](docs/installer.md), [branding & names](docs/branding.md), [nexConnect](docs/nexconnect.md) |
 | `release.conf` | nexOS name and version |
 | `index.html` | project landing page |
 

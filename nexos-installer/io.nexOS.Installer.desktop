@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install nexOS
+Comment=Install nexOS on this computer's disk
+Exec=nexos-installer
+Icon=io.nexOS.Installer
+Terminal=false
+Categories=GNOME;GTK;System;
+Keywords=install;installer;setup;disk;nexos;
+StartupNotify=true

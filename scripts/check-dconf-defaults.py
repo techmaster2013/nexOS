@@ -29,7 +29,18 @@ with tempfile.TemporaryDirectory(prefix='nexgnome-check-') as directory:
     env = dict(os.environ, DCONF_PROFILE=str(profile), XDG_CONFIG_HOME=str(temp / 'config'),
                GSETTINGS_SCHEMA_DIR=sys.argv[1], GSETTINGS_BACKEND='dconf')
     count = 0
-    for path in sorted((includes / 'etc/dconf/db/local.d').iterdir()):
+    files = sorted((includes / 'etc/dconf/db/local.d').iterdir())
+    # Later files override earlier ones (03-nexos-live overrides favorites in
+    # the live image and is deleted on install); only the last value of a key
+    # is expected to be inherited.
+    last = {}
+    for path in files:
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(path)
+        for section in config.sections():
+            for key in config[section]:
+                last[(section, key)] = path
+    for path in files:
         config = configparser.ConfigParser(interpolation=None)
         config.read(path)
         for section in config.sections():
@@ -41,6 +52,9 @@ with tempfile.TemporaryDirectory(prefix='nexgnome-check-') as directory:
                 definition = schema.get_key(key)
                 value = GLib.Variant.parse(definition.get_value_type(), text, None, None)
                 assert definition.range_check(value), f'Invalid value: {schema_id} {key}: {text}'
+                if last[(section, key)] != path:
+                    count += 1
+                    continue
                 actual = subprocess.check_output(['gsettings', 'get', schema_id, key], env=env, text=True).strip()
                 observed = GLib.Variant.parse(definition.get_value_type(), actual, None, None)
                 assert observed.equal(value), f'Default not inherited: {schema_id} {key}: {actual}'

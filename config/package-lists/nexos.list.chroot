@@ -68,6 +68,10 @@ iw
 # Broadcom/Cypress firmware for brcmfmac/brcmsmac (separate from the wl driver)
 firmware-brcm80211
 
+# Disk encryption: nexOS Installer formats LUKS2 with it, and installed
+# systems unlock with it (cryptsetup-initramfs comes from the ISO pool).
+cryptsetup
+
 # Boot / branding
 # grub-common provides grub-mkfont for the GRUB theme; the bootloader itself
 # is installed by Debian Installer.

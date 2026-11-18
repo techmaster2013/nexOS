@@ -1,0 +1,533 @@
+#!/usr/bin/python3
+"""nexOS installer backend: erases one disk and installs the running live system.
+
+Runs as root. Reads one JSON object on stdin and writes JSON lines on stdout:
+  {"type": "progress", "fraction": 0.42, "step": "Copying nexOS"}
+  {"type": "log", "text": "..."}
+  {"type": "done"} | {"type": "error", "message": "..."}
+
+Input keys: disk (/dev/...), encrypt (bool), passphrase, locale (ll_CC.UTF-8),
+keyboard {layout, variant}, timezone (Area/City), fullname, username,
+password, hostname, autologin (bool).
+
+Layout (GPT):  UEFI: ESP 512 MiB  [/boot 1 GiB if encrypted]  root ext4 (LUKS2)
+               BIOS: BIOS boot 1 MiB  [/boot 1 GiB if encrypted]  root ext4
+plus a swap file in the root filesystem. GRUB, shim and, for encryption,
+cryptsetup-initramfs come from the live medium's package pool (the same
+packages Debian Installer uses), so installing needs no network.
+
+  nexos-install-backend --check-disk /dev/sdX   print why a disk can't be used
+"""
+
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TARGET = Path('/mnt/nexos-target')
+SQUASH_MOUNT = Path('/run/nexos-installer/rootfs')
+MEDIUM = Path('/run/live/medium')
+SQUASHFS = MEDIUM / 'live/filesystem.squashfs'
+PACKAGES_REMOVE = MEDIUM / 'live/filesystem.packages-remove'
+LOG_PATH = Path('/var/log/nexos-installer.log')
+# Files that only belong to the live session.
+LIVE_ONLY = [
+    'usr/lib/nexos-installer', 'usr/bin/nexos-installer',
+    'usr/share/applications/io.nexOS.Installer.desktop',
+    'usr/share/icons/hicolor/scalable/apps/io.nexOS.Installer.svg',
+    'etc/dconf/db/local.d/03-nexos-live',
+    'etc/live/config.conf.d/nexos.conf',
+    'usr/lib/live/config/0031-nexos-live-password',
+]
+EXTRA_GROUPS = ['sudo', 'adm', 'audio', 'video', 'plugdev', 'netdev', 'lpadmin', 'scanner',
+                'bluetooth', 'users', 'cdrom', 'dip']
+USERNAME_RE = re.compile(r'^[a-z_][a-z0-9_-]{0,31}$')
+HOSTNAME_RE = re.compile(r'^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$')
+RESERVED_USERS = {'root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news',
+                  'uucp', 'proxy', 'www-data', 'backup', 'list', 'irc', 'nobody', 'systemd-network',
+                  'messagebus', 'gdm', 'sshd', 'polkitd'}
+
+log_file = None
+
+
+class InstallError(Exception):
+    pass
+
+
+def emit(**message):
+    print(json.dumps(message), flush=True)
+
+
+def log(text):
+    text = text.rstrip('\n')
+    if log_file:
+        log_file.write(text + '\n')
+        log_file.flush()
+    emit(type='log', text=text)
+
+
+def progress(fraction, step):
+    log(f'== {step}')
+    emit(type='progress', fraction=round(fraction, 3), step=step)
+
+
+def run(argv, *, input_text=None, chroot=False, check=True, quiet=False, env=None):
+    """Run a command, logging it and its output; returns stdout."""
+    if chroot:
+        argv = ['chroot', str(TARGET), *argv]
+    if not quiet:
+        log('$ ' + ' '.join(shlex.quote(str(arg)) for arg in argv))
+    full_env = dict(os.environ, DEBIAN_FRONTEND='noninteractive', LC_ALL='C.UTF-8',
+                    PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin')
+    full_env.update(env or {})
+    result = subprocess.run([str(arg) for arg in argv], input=input_text, capture_output=True,
+                            text=True, env=full_env)
+    output = (result.stdout + result.stderr).strip()
+    if output and not quiet:
+        log(output)
+    if check and result.returncode != 0:
+        raise InstallError(f'{Path(str(argv[2] if chroot else argv[0])).name} failed '
+                           f'(exit {result.returncode}): {output.splitlines()[-1] if output else "no output"}')
+    return result.stdout
+
+
+def lsblk(*args):
+    return json.loads(run(['lsblk', '--json', '--bytes', *args], quiet=True))['blockdevices']
+
+
+def live_medium_disk():
+    """The whole disk the live system booted from, e.g. /dev/sdb or /dev/sr0."""
+    source = subprocess.run(['findmnt', '-no', 'SOURCE', str(MEDIUM)], capture_output=True,
+                            text=True).stdout.strip()
+    if not source.startswith('/dev/'):
+        return None
+    parent = subprocess.run(['lsblk', '-no', 'PKNAME', source], capture_output=True,
+                            text=True).stdout.strip().splitlines()
+    return f'/dev/{parent[0]}' if parent and parent[0] else source
+
+
+def check_disk(disk):
+    """Return a reason the disk can't be installed to, or None."""
+    devices = lsblk('-o', 'PATH,TYPE,SIZE,RO', disk)
+    if not devices or devices[0]['type'] != 'disk':
+        return f'{disk} is not a whole disk'
+    if devices[0]['ro']:
+        return f'{disk} is read-only'
+    if devices[0]['size'] < 16 * 1024 ** 3:
+        return 'nexOS needs a disk of at least 16 GB'
+    if disk == live_medium_disk():
+        return 'this is the drive nexOS is running from'
+    return None
+
+
+def validate(config):
+    for key in ('disk', 'username', 'password', 'hostname', 'locale', 'timezone'):
+        if not config.get(key):
+            raise InstallError(f'missing setting: {key}')
+    reason = check_disk(config['disk'])
+    if reason:
+        raise InstallError(f'Cannot install to {config["disk"]}: {reason}.')
+    if not USERNAME_RE.match(config['username']) or config['username'] in RESERVED_USERS:
+        raise InstallError(f'invalid username: {config["username"]}')
+    if not HOSTNAME_RE.match(config['hostname']):
+        raise InstallError(f'invalid computer name: {config["hostname"]}')
+    if config.get('encrypt') and len(config.get('passphrase', '')) < 8:
+        raise InstallError('the encryption passphrase must have at least 8 characters')
+    if not Path('/usr/share/zoneinfo', config['timezone']).is_file():
+        raise InstallError(f'unknown time zone: {config["timezone"]}')
+    if not SQUASHFS.is_file():
+        raise InstallError(f'{SQUASHFS} not found; start the installer from the nexOS live system')
+
+
+# --- disk ------------------------------------------------------------------------
+
+def release_disk(disk):
+    """Unmount and close everything on the target disk."""
+    def walk(devices):
+        for device in devices:
+            yield from walk(device.get('children', []))
+            yield device
+    for device in walk(lsblk('-o', 'NAME,PATH,TYPE,MOUNTPOINTS,FSTYPE', disk)):
+        for mountpoint in device.get('mountpoints') or []:
+            if mountpoint == '[SWAP]':
+                run(['swapoff', device['path']], check=False)
+            elif mountpoint:
+                run(['umount', '-R', mountpoint])
+        if device['type'] == 'crypt':
+            run(['cryptsetup', 'close', device['path']])
+        elif device['type'] == 'lvm':
+            run(['dmsetup', 'remove', device['path']])
+
+
+def partition_path(disk, number):
+    # The kernel can drop and re-add partitions after udev settles; wait for them.
+    for _ in range(30):
+        # NAME makes lsblk print a tree; without it the partitions come out flat.
+        for device in lsblk('-o', 'NAME,PATH,PARTN', disk)[0].get('children', []):
+            if device.get('partn') == number and Path(device['path']).exists():
+                return device['path']
+        run(['udevadm', 'settle'], quiet=True)
+        time.sleep(0.5)
+    raise InstallError(f'partition {number} of {disk} did not appear')
+
+
+def partition(disk, uefi, encrypt):
+    run(['wipefs', '--all', '--force', disk])
+    first = 'size=512MiB, type=U, name="EFI System"' if uefi else \
+        'size=1MiB, type=21686148-6453-6F6E-744E-656564454649, name="BIOS boot"'
+    lines = ['label: gpt', first]
+    if encrypt:
+        lines.append('size=1GiB, type=L, name="nexOS boot"')
+    lines.append('type=L, name="nexOS"')
+    run(['sfdisk', '--wipe', 'always', '--wipe-partitions', 'always', disk], input_text='\n'.join(lines) + '\n')
+    # sfdisk has the kernel re-read the table itself; partprobe would only make
+    # the partitions disappear and come back while we look for them.
+    run(['udevadm', 'settle'])
+    parts = {'first': partition_path(disk, 1)}
+    if encrypt:
+        parts['boot'] = partition_path(disk, 2)
+    parts['root'] = partition_path(disk, 3 if encrypt else 2)
+    return parts
+
+
+def uuid_of(device):
+    return run(['blkid', '-s', 'UUID', '-o', 'value', device], quiet=True).strip()
+
+
+# --- copy ------------------------------------------------------------------------
+
+def copy_system(start, end):
+    SQUASH_MOUNT.mkdir(parents=True, exist_ok=True)
+    run(['mount', '-o', 'ro,loop', SQUASHFS, SQUASH_MOUNT])
+    argv = ['rsync', '-aHAXx', '--numeric-ids', '--info=progress2', '--no-inc-recursive',
+            f'{SQUASH_MOUNT}/', f'{TARGET}/']
+    log('$ ' + ' '.join(argv))
+    errors_file = open(SQUASH_MOUNT.parent / 'rsync-errors', 'w+')
+    process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=errors_file)
+    buffer = b''
+    last = 0.0
+    while True:
+        chunk = process.stdout.read(256)
+        if not chunk:
+            break
+        buffer += chunk
+        *parts, buffer = re.split(rb'[\r\n]', buffer)
+        for part in parts:
+            match = re.search(rb'\s(\d{1,3})%\s', part)
+            if match:
+                fraction = start + (end - start) * int(match.group(1)) / 100
+                if fraction - last >= 0.004:
+                    last = fraction
+                    emit(type='progress', fraction=round(fraction, 3), step='Copying nexOS')
+    returncode = process.wait()
+    errors_file.seek(0)
+    errors = errors_file.read().strip()
+    errors_file.close()
+    if errors:
+        log(errors)
+    if returncode != 0:
+        raise InstallError(f'copying files failed (rsync exit {process.returncode})')
+    run(['umount', SQUASH_MOUNT])
+
+
+# --- configure -------------------------------------------------------------------
+
+def mount_system_dirs():
+    for source, target, options in [
+        ('/dev', 'dev', ['--rbind']), ('/proc', 'proc', ['-t', 'proc']),
+        ('/sys', 'sys', ['--rbind']), ('/run/udev', 'run/udev', ['--bind']),
+    ]:
+        path = TARGET / target
+        path.mkdir(parents=True, exist_ok=True)
+        if options[0] == '-t':
+            run(['mount', *options, source, path])
+        else:
+            run(['mount', *options, source, path])
+            run(['mount', '--make-rslave', path])
+
+
+def write(path, text, mode=0o644):
+    path = TARGET / path.lstrip('/')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    path.chmod(mode)
+    log(f'wrote /{path.relative_to(TARGET)}')
+
+
+def configure_files(config, parts, uefi, crypt_name):
+    root_device = f'/dev/mapper/{crypt_name}' if crypt_name else parts['root']
+    fstab = ['# /etc/fstab: static file system information (written by the nexOS installer).',
+             '# <file system> <mount point> <type> <options> <dump> <pass>',
+             f'UUID={uuid_of(root_device)} / ext4 errors=remount-ro 0 1']
+    if 'boot' in parts:
+        fstab.append(f'UUID={uuid_of(parts["boot"])} /boot ext4 defaults 0 2')
+    if uefi:
+        fstab.append(f'UUID={uuid_of(parts["first"])} /boot/efi vfat umask=0077 0 1')
+    if (TARGET / 'swapfile').exists():
+        fstab.append('/swapfile none swap sw 0 0')
+    write('/etc/fstab', '\n'.join(fstab) + '\n')
+    if crypt_name:
+        write('/etc/crypttab', f'{crypt_name} UUID={uuid_of(parts["root"])} none luks,discard\n')
+
+    hostname = config['hostname']
+    write('/etc/hostname', hostname + '\n')
+    write('/etc/hosts', f'127.0.0.1\tlocalhost\n127.0.1.1\t{hostname}\n\n'
+                        '::1\tlocalhost ip6-localhost ip6-loopback\nff02::1\tip6-allnodes\n'
+                        'ff02::2\tip6-allrouters\n')
+    # A fresh identity per installation, generated now as Debian Installer does
+    # (an empty file would make systemd treat the first boot as "first boot").
+    write('/etc/machine-id', '')
+    (TARGET / 'var/lib/dbus/machine-id').unlink(missing_ok=True)
+    run(['systemd-machine-id-setup'], chroot=True)
+
+    locale = config['locale']
+    gen = TARGET / 'etc/locale.gen'
+    lines = gen.read_text().splitlines() if gen.exists() else []
+    wanted = {locale, 'en_US.UTF-8'}
+    out = []
+    for line in lines:
+        name = line.lstrip('# ').split(' ')[0]
+        out.append(line.lstrip('# ') if name in wanted and line.lstrip('# ').endswith('UTF-8') else line)
+    write('/etc/locale.gen', '\n'.join(out) + '\n')
+    run(['locale-gen'], chroot=True)
+    write('/etc/default/locale', f'LANG={locale}\n')
+
+    keyboard = config.get('keyboard') or {}
+    write('/etc/default/keyboard',
+          '# KEYBOARD CONFIGURATION FILE (written by the nexOS installer)\n\n'
+          f'XKBMODEL="pc105"\nXKBLAYOUT="{keyboard.get("layout") or "us"}"\n'
+          f'XKBVARIANT="{keyboard.get("variant") or ""}"\nXKBOPTIONS=""\n\nBACKSPACE="guess"\n')
+
+    timezone = config['timezone']
+    localtime = TARGET / 'etc/localtime'
+    localtime.unlink(missing_ok=True)
+    localtime.symlink_to(f'/usr/share/zoneinfo/{timezone}')
+    write('/etc/timezone', timezone + '\n')
+
+    # Debian's mirrors without source indexes; nexos-apt-sources fills any gap.
+    sources = TARGET / 'etc/apt/sources.list'
+    if sources.exists():
+        kept = [line for line in sources.read_text().splitlines() if not line.startswith('deb-src')]
+        write('/etc/apt/sources.list', '\n'.join(kept) + '\n')
+
+
+def create_user(config):
+    username = config['username']
+    existing = set(run(['getent', 'group'], chroot=True, quiet=True).split())
+    groups = [group for group in EXTRA_GROUPS if any(line.startswith(group + ':') for line in existing)]
+    gecos = config.get('fullname', '').replace(':', ' ').replace(',', ' ')
+    run(['useradd', '--create-home', '--shell', '/bin/bash', '--comment', gecos,
+         '--groups', ','.join(groups), username], chroot=True)
+    run(['chpasswd'], chroot=True, input_text=f'{username}:{config["password"]}\n', quiet=True)
+    log(f'set the password for {username}')
+    # Like Debian Installer with no root password: root is locked, the user uses sudo.
+    run(['passwd', '--lock', 'root'], chroot=True)
+    if config.get('autologin'):
+        conf = TARGET / 'etc/gdm3/daemon.conf'
+        text = conf.read_text()
+        text = re.sub(r'^#?\s*AutomaticLoginEnable\s*=.*$', 'AutomaticLoginEnable = true', text, count=1, flags=re.M)
+        text = re.sub(r'^#?\s*AutomaticLogin\s*=.*$', f'AutomaticLogin = {username}', text, count=1, flags=re.M)
+        write('/etc/gdm3/daemon.conf', text)
+
+
+def remove_live_parts():
+    installed = set(run(['dpkg-query', '-W', '-f', '${Package}\\n'], chroot=True, quiet=True).split())
+    remove = []
+    if PACKAGES_REMOVE.exists():
+        remove = [name for name in PACKAGES_REMOVE.read_text().split() if name in installed]
+    if remove:
+        run(['apt-get', 'purge', '--yes', *remove], chroot=True)
+    for path in LIVE_ONLY:
+        full = TARGET / path
+        if full.is_dir():
+            shutil.rmtree(full)
+        else:
+            full.unlink(missing_ok=True)
+    run(['dconf', 'update'], chroot=True)
+
+
+def install_packages(packages):
+    """Install packages from the live medium's pool, or from the network without one."""
+    lists = TARGET / 'tmp/nexos-installer-lists'
+    if (MEDIUM / 'dists').is_dir():
+        cdrom = TARGET / 'media/nexos-medium'
+        cdrom.mkdir(parents=True, exist_ok=True)
+        run(['mount', '--bind', '-o', 'ro', MEDIUM, cdrom])
+        try:
+            write('/tmp/nexos-medium.list', 'deb [trusted=yes] file:/media/nexos-medium trixie main\n')
+            (lists / 'partial').mkdir(parents=True, exist_ok=True)
+            options = ['-o', 'Dir::Etc::SourceList=/tmp/nexos-medium.list', '-o', 'Dir::Etc::SourceParts=/dev/null',
+                       '-o', 'Dir::State::Lists=/tmp/nexos-installer-lists', '-o', 'APT::Get::List-Cleanup=false']
+            run(['apt-get', *options, 'update'], chroot=True)
+            run(['apt-get', *options, 'install', '--yes', '--no-install-recommends', *packages], chroot=True)
+        finally:
+            run(['umount', cdrom], check=False)
+            shutil.rmtree(lists, ignore_errors=True)
+            (TARGET / 'tmp/nexos-medium.list').unlink(missing_ok=True)
+            cdrom.rmdir()
+    else:
+        log('No package pool on the live medium (booted with toram?); using the network.')
+        run(['apt-get', 'update'], chroot=True)
+        run(['apt-get', 'install', '--yes', '--no-install-recommends', *packages], chroot=True)
+
+
+def install_bootloader(disk, uefi):
+    by_id = next((str(link) for link in sorted(Path('/dev/disk/by-id').glob('*'))
+                  if not re.search(r'-part\d+$', link.name) and link.resolve() == Path(disk).resolve()), disk)
+    if uefi:
+        selections = 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true\n'
+        packages = ['grub-efi-amd64', 'grub-efi-amd64-signed', 'shim-signed', 'efibootmgr']
+    else:
+        selections = f'grub-pc grub-pc/install_devices multiselect {by_id}\n'
+        packages = ['grub-pc']
+    run(['debconf-set-selections'], chroot=True, input_text=selections)
+    install_packages(packages)
+    if uefi:
+        # Also writes EFI/BOOT/BOOTX64.EFI for firmware that forgets boot entries.
+        run(['grub-install', '--target=x86_64-efi', '--efi-directory=/boot/efi', '--bootloader-id=nexos',
+             '--uefi-secure-boot', '--force-extra-removable', '--recheck'], chroot=True)
+    else:
+        run(['grub-install', '--target=i386-pc', '--recheck', disk], chroot=True)
+
+
+def make_swap(size_bytes):
+    swap = TARGET / 'swapfile'
+    run(['fallocate', '-l', str(size_bytes), swap])
+    swap.chmod(0o600)
+    run(['mkswap', swap])
+
+
+def memory_bytes():
+    for line in Path('/proc/meminfo').read_text().splitlines():
+        if line.startswith('MemTotal:'):
+            return int(line.split()[1]) * 1024
+    return 4 * 1024 ** 3
+
+
+# --- main --------------------------------------------------------------------------
+
+def cleanup(crypt_name):
+    run(['sync'], check=False, quiet=True)
+    for attempt in range(4):
+        if not os.path.ismount(TARGET):
+            break
+        # The last attempt detaches lazily rather than leaving the disk mounted.
+        flags = ['-R', '-l'] if attempt == 3 else ['-R']
+        if subprocess.run(['umount', *flags, str(TARGET)], capture_output=True).returncode == 0:
+            break
+        time.sleep(1)
+    if os.path.ismount(SQUASH_MOUNT):
+        run(['umount', SQUASH_MOUNT], check=False)
+    if crypt_name and Path('/dev/mapper', crypt_name).exists():
+        run(['cryptsetup', 'close', crypt_name], check=False)
+
+
+def install(config):
+    disk = config['disk']
+    uefi = Path('/sys/firmware/efi').is_dir()
+    encrypt = bool(config.get('encrypt'))
+    crypt_name = None
+    progress(0.01, 'Preparing the disk')
+    log(f'Target {disk}, {"UEFI" if uefi else "BIOS"} firmware, encryption {"on" if encrypt else "off"}')
+    if os.path.ismount(TARGET):
+        run(['umount', '-R', TARGET])
+    release_disk(disk)
+    try:
+        progress(0.03, 'Partitioning')
+        parts = partition(disk, uefi, encrypt)
+        root_device = parts['root']
+        if encrypt:
+            progress(0.05, 'Encrypting')
+            crypt_name = f'{Path(parts["root"]).name}_crypt'
+            run(['cryptsetup', 'luksFormat', '--type', 'luks2', '--batch-mode', '--key-file=-', parts['root']],
+                input_text=config['passphrase'])
+            run(['cryptsetup', 'open', '--key-file=-', '--allow-discards', parts['root'], crypt_name],
+                input_text=config['passphrase'])
+            root_device = f'/dev/mapper/{crypt_name}'
+        progress(0.07, 'Creating file systems')
+        run(['mkfs.ext4', '-F', '-q', '-L', 'nexos', root_device])
+        if 'boot' in parts:
+            run(['mkfs.ext4', '-F', '-q', '-L', 'nexos-boot', parts['boot']])
+        if uefi:
+            run(['mkfs.fat', '-F', '32', '-n', 'NEXOS-EFI', parts['first']])
+        TARGET.mkdir(parents=True, exist_ok=True)
+        run(['mount', root_device, TARGET])
+        if 'boot' in parts:
+            (TARGET / 'boot').mkdir()
+            run(['mount', parts['boot'], TARGET / 'boot'])
+        if uefi:
+            (TARGET / 'boot/efi').mkdir(parents=True)
+            run(['mount', parts['first'], TARGET / 'boot/efi'])
+
+        progress(0.09, 'Copying nexOS')
+        copy_system(0.09, 0.72)
+        size = int(run(['lsblk', '-bdno', 'SIZE', disk], quiet=True))
+        if size >= 32 * 1024 ** 3:
+            progress(0.73, 'Creating swap space')
+            make_swap(max(1024 ** 3, min(memory_bytes(), 4 * 1024 ** 3)))
+
+        progress(0.75, 'Configuring the system')
+        mount_system_dirs()
+        configure_files(config, parts, uefi, crypt_name)
+        progress(0.79, 'Creating your account')
+        create_user(config)
+        progress(0.82, 'Removing live session tools')
+        remove_live_parts()
+        progress(0.86, 'Installing the boot loader')
+        if encrypt:
+            install_packages(['cryptsetup-initramfs'])
+        install_bootloader(disk, uefi)
+        progress(0.92, 'Preparing the first boot')
+        run(['update-initramfs', '-u', '-k', 'all'], chroot=True)
+        run(['update-grub'], chroot=True)
+        run(['/usr/lib/nexos/nexos-apt-sources'], chroot=True, check=False)
+        progress(0.98, 'Finishing')
+        if log_file:
+            log_file.flush()
+            shutil.copy(LOG_PATH, TARGET / 'var/log/nexos-installer.log')
+            (TARGET / 'var/log/nexos-installer.log').chmod(0o600)
+    finally:
+        cleanup(crypt_name)
+    progress(1.0, 'nexOS is installed')
+
+
+def main(argv):
+    global log_file
+    if len(argv) == 3 and argv[1] == '--check-disk':
+        print(check_disk(argv[2]) or 'ok')
+        return 0
+    if os.geteuid() != 0:
+        emit(type='error', message='The installer backend must run as root.')
+        return 1
+    try:
+        config = json.loads(sys.stdin.readline())
+    except ValueError as error:
+        emit(type='error', message=f'Invalid settings: {error}')
+        return 1
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    log_file = open(LOG_PATH, 'w', encoding='utf-8')
+    LOG_PATH.chmod(0o600)
+    safe = {key: value for key, value in config.items() if key not in ('password', 'passphrase')}
+    log(f'nexOS installer backend starting: {json.dumps(safe)}')
+    try:
+        validate(config)
+        install(config)
+    except InstallError as error:
+        log(f'ERROR: {error}')
+        emit(type='error', message=str(error))
+        return 1
+    except Exception as error:  # noqa: BLE001 - report anything to the user
+        log(f'ERROR: {error!r}')
+        emit(type='error', message=f'Unexpected error: {error}')
+        return 1
+    emit(type='done')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

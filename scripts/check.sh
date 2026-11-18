@@ -17,9 +17,11 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 # --- shell scripts: syntax and executable bits -------------------------------
 scripts="auto/build auto/clean auto/config scripts/*.sh nexstore/install.sh nexos-welcome/install.sh
+    nexos-installer/install.sh
     config/hooks/live/[0-9]*-nexos-*.hook.chroot config/hooks/live/[0-9]*-nexos-*.hook.binary
     config/includes.chroot/etc/initramfs-tools/hooks/*
     config/includes.chroot/usr/lib/nexos/nexos-apt-sources
+    config/includes.chroot/usr/lib/live/config/0031-nexos-live-password
     config/includes.chroot_before_packages/usr/src/broadcom-sta-*/nexos-linux72-compat"
 for script in $scripts; do
     [ -f "$script" ] || continue
@@ -53,6 +55,7 @@ fi
 
 # --- Python ------------------------------------------------------------------------
 for py in nexstore/nexstore.py nexstore/nexstore_core.py nexos-welcome/nexos-welcome.py \
+          nexos-installer/nexos-installer.py nexos-installer/nexos-install-backend \
           branding/render-assets.py branding/render-icons.py scripts/check-dconf-defaults.py; do
     python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$py" || bad "python syntax: $py"
 done
@@ -126,8 +129,10 @@ fi
 cp "$extension"/schemas/*.xml "$tmp/schemas/"
 glib-compile-schemas --strict "$tmp/schemas" 2>"$tmp/gcs" || { cat "$tmp/gcs" >&2; bad "GSettings schemas"; }
 if have gjs; then
-    gjs -c 'const [ok, data] = imports.gi.GLib.file_get_contents(ARGV[0]); Reflect.parse(new TextDecoder().decode(data), {target: "module"});' \
-        "$extension/extension.js" || bad "nexShell JavaScript syntax"
+    for module in "$extension"/*.js; do
+        gjs -c 'const [ok, data] = imports.gi.GLib.file_get_contents(ARGV[0]); Reflect.parse(new TextDecoder().decode(data), {target: "module"});' \
+            "$module" || bad "nexShell JavaScript syntax: $module"
+    done
 fi
 if have dbus-run-session && have dconf; then
     dbus-run-session -- python3 scripts/check-dconf-defaults.py "$tmp/schemas" || bad "dconf defaults"

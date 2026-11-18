@@ -30,17 +30,19 @@
 /config/hooks/normal/
 /config/hooks/live/0010-disable-kexec-tools.hook.chroot
 /config/hooks/live/0050-disable-sysvinit-tmpfs.hook.chroot
-# Staged by auto/build from nexstore/, nexos-welcome/ and release.conf;
+# Staged by auto/build from nexstore/, nexos-welcome/, nexos-installer/ and release.conf;
 # edit those sources instead.
 /config/includes.chroot/usr/bin/
 /config/includes.chroot/usr/lib/nexstore/
 /config/includes.chroot/usr/lib/nexos-welcome/
+/config/includes.chroot/usr/lib/nexos-installer/
 /config/includes.chroot/usr/lib/pack/
 /config/includes.chroot/usr/share/doc/pack/
 /config/includes.chroot/usr/lib/nexos/release.conf
 /config/includes.chroot/usr/lib/nexos/build-info
 /config/includes.chroot/usr/share/applications/
 /config/includes.chroot/usr/share/icons/hicolor/scalable/apps/io.nexOS.nexStore.svg
+/config/includes.chroot/usr/share/icons/hicolor/scalable/apps/io.nexOS.Installer.svg
 /config/includes.chroot/etc/xdg/autostart/io.nexOS.Welcome.desktop
 /config/includes.binary/.disk/
 /config/bootloaders/grub-pc/live-theme/
@@ -56,6 +58,8 @@
 /config/packages.chroot/
 /config/preseed/
 /config/rootfs/
+# Local notes for Claude Code
+/CLAUDE.md
 # Compiled files and editor caches
 __pycache__/
 *.py[cod]
