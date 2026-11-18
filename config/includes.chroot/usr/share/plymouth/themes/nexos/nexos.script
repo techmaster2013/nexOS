@@ -62,16 +62,25 @@ fun refresh_callback() {
     bar.sprite.SetImage(frame_image[i]);
     bar.sprite.SetPosition(center_x - frame_w[i] / 2, bar_y, 10);
     bar.sprite.SetOpacity(frame_alpha[i] * loader_visible);
+    # Blink the password caret about once a second.
+    if (caret.sprite) caret.sprite.SetOpacity(Math.Int(tick / 25) % 2);
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
 # --- Password and question prompts (cryptsetup, etc.) ----------------------
 
 bullet_image = Image("bullet.png");
+field_image = Image("field.png");
+caret_image = Image("caret.png");
+field_x = center_x - field_image.GetWidth() / 2;
+field_y = bar_y + 18;
 
 fun clear_prompt() {
     global.prompt.sprite = NULL;
     global.answer.sprite = NULL;
+    global.field.sprite = NULL;
+    global.caret.sprite = NULL;
+    global.hint.sprite = NULL;
     for (i = 0; global.bullet[i]; i++)
         global.bullet[i] = NULL;
 }
@@ -81,27 +90,44 @@ fun show_prompt_text(text) {
     loader_visible = 0;
     if (status.sprite) status.sprite.SetOpacity(0);
     global.prompt.sprite = Sprite(Image.Text(text, 0.961, 0.965, 0.980, 1, "Sans 12"));
-    global.prompt.sprite.SetPosition(center_x - global.prompt.sprite.GetImage().GetWidth() / 2, bar_y - 6, 20);
+    global.prompt.sprite.SetPosition(center_x - global.prompt.sprite.GetImage().GetWidth() / 2, bar_y - 18, 20);
 }
 
+# cryptsetup asks "Please unlock disk <mapper name>"; the device name means
+# nothing to people, so say what the passphrase is for.
+fun password_title(text) {
+    if (text == "" || text.SubString(0, 18) == "Please unlock disk")
+        return "Enter your passphrase to unlock nexOS";
+    return text;
+}
+
+# The field is drawn before the first key so it is obvious where to type;
+# bullets fill it from the left and a caret blinks after them.
 fun display_password_callback(text, count) {
-    if (text == "") text = "Enter the passphrase to unlock this disk";
-    show_prompt_text(text);
-    size = 8;
-    gap = 8;
-    shown = Math.Min(count, 24);
-    row_w = shown * (size + gap) - gap;
+    show_prompt_text(password_title(text));
+    global.field.sprite = Sprite(field_image);
+    global.field.sprite.SetPosition(field_x, field_y, 20);
+    size = bullet_image.GetWidth();
+    gap = 7;
+    shown = Math.Min(count, 22);
     for (i = 0; i < shown; i++) {
-        global.bullet[i] = Sprite(bullet_image.Scale(size, size));
-        global.bullet[i].SetPosition(center_x - row_w / 2 + i * (size + gap), bar_y + 30, 20);
+        global.bullet[i] = Sprite(bullet_image);
+        global.bullet[i].SetPosition(field_x + 18 + i * (size + gap),
+                                     field_y + (field_image.GetHeight() - size) / 2, 21);
     }
+    global.caret.sprite = Sprite(caret_image);
+    global.caret.sprite.SetPosition(field_x + 18 + shown * (size + gap),
+                                    field_y + (field_image.GetHeight() - caret_image.GetHeight()) / 2, 21);
+    global.hint.sprite = Sprite(Image.Text("Type the passphrase, then press Enter", 0.682, 0.698, 0.741, 1, "Sans 10"));
+    global.hint.sprite.SetPosition(center_x - global.hint.sprite.GetImage().GetWidth() / 2,
+                                   field_y + field_image.GetHeight() + 14, 20);
 }
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
 
 fun display_question_callback(text, entry) {
     show_prompt_text(text);
     global.answer.sprite = Sprite(Image.Text(entry, 1, 1, 1, 1, "Sans 12"));
-    global.answer.sprite.SetPosition(center_x - global.answer.sprite.GetImage().GetWidth() / 2, bar_y + 26, 20);
+    global.answer.sprite.SetPosition(center_x - global.answer.sprite.GetImage().GetWidth() / 2, field_y + 12, 20);
 }
 Plymouth.SetDisplayQuestionFunction(display_question_callback);
 

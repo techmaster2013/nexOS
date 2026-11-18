@@ -158,8 +158,17 @@ wordmark(plymouth / 'wordmark.png', 72)
 loader_bar(plymouth / 'loader.png')
 for stale in ('dot.png', 'logo.png'):
     (plymouth / stale).unlink(missing_ok=True)
-render_svg('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#ffffff"/></svg>',
-           plymouth / 'bullet.png', 8, 8)
+PLYMOUTH_FIELD = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="340" height="46">'
+    '<rect x="0.75" y="0.75" width="338.5" height="44.5" rx="12" fill="#161922" fill-opacity="0.85" '
+    'stroke="#91b9ff" stroke-opacity="0.55" stroke-width="1.5"/></svg>')
+PLYMOUTH_BULLET = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5" fill="#ffffff"/></svg>'
+PLYMOUTH_CARET = '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="20"><rect width="2" height="20" fill="#91b9ff"/></svg>'
+# Disk-unlock prompt: a glass field that is visible before the first key, round
+# bullets and a caret.
+render_svg(PLYMOUTH_FIELD, plymouth / 'field.png', 340, 46)
+render_svg(PLYMOUTH_BULLET, plymouth / 'bullet.png', 10, 10)
+render_svg(PLYMOUTH_CARET, plymouth / 'caret.png', 2, 20)
 
 # Installed GRUB theme (fonts are generated from the image's Ubuntu font at build time)
 grub = root / 'config/includes.chroot/boot/grub/themes/nexos'
