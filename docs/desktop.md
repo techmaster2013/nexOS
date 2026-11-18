@@ -92,7 +92,8 @@ One application per everyday task, all from Debian: Firefox ESR, Files
 (Nautilus), Terminal, Text Editor, Image Viewer (Loupe), Document Viewer
 (Papers), Video Player (Showtime), Archive Manager (File Roller),
 Calculator, Disks, System Monitor, Software (GNOME Software with Flatpak and
-fwupd plugins) and Settings. nexOS adds nexStore, nexOS Welcome and
+fwupd plugins) and Settings. nexOS adds nexStore (the app store for Flathub
+apps, Debian tools and nex web apps; see [nexstore/README.md](../nexstore/README.md)), nexOS Welcome and
 [Pack](https://github.com/techmaster2013/pack) (`pack setup` on first use; apt
 stays native, other ecosystems run in Podman environments that Pack creates).
 

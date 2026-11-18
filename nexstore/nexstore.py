@@ -1,42 +1,50 @@
 #!/usr/bin/env python3
-"""nexStore: browse, install, update and run nex HTML apps on nexOS.
+"""nexStore: the nexOS app store.
 
   nexstore            open the store
-  nexstore --app ID   run an installed app in its own window
+  nexstore --app ID   run an installed nex web app in its own window
 
-The store UI (ui/) is a local page; all network and file work happens here in
-worker threads (nexstore_core), so a slow or missing network never freezes the
-window. Messages: page -> Python via the "nexstore" script message handler,
-Python -> page via window.nexStore.render()/notify().
+One storefront for three sources: Flatpak apps from Flathub and Debian
+packages from the curated catalog (nexstore_sources), and nex web apps from the
+nexHTML catalog (nexstore_core). The store UI (ui/) is a local page; network,
+file and package work runs in worker threads, so the window never freezes.
+Messages: page -> Python via the "nexstore" script message handler, Python ->
+page via window.nexStore.render()/notify().
 """
 
 import json
+import os
 import subprocess
 import sys
 import threading
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import GLib, Gtk, WebKit2  # noqa: E402
+from gi.repository import Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nexstore_core as core  # noqa: E402
+import nexstore_sources as sources  # noqa: E402
 
 APP_ID = "io.nexOS.nexStore"
 UI_INDEX = Path(__file__).resolve().parent / "ui" / "index.html"
+WEB_PREFIX = "web:"
 
 
 def harden(webview):
     settings = webview.get_settings()
-    settings.set_enable_developer_extras(False)
+    # NEXSTORE_DEBUG=1 prints page errors to stdout while developing.
+    debug = bool(os.environ.get("NEXSTORE_DEBUG"))
+    settings.set_enable_developer_extras(debug)
     settings.set_allow_file_access_from_file_urls(False)
     settings.set_allow_universal_access_from_file_urls(False)
     settings.set_javascript_can_open_windows_automatically(False)
-    settings.set_enable_write_console_messages_to_stdout(False)
+    settings.set_enable_write_console_messages_to_stdout(debug)
 
 
 def open_externally(window, uri):
@@ -53,16 +61,51 @@ def run_js(webview, script):
         webview.run_javascript(script, None, None, None)
 
 
+def is_live_session():
+    try:
+        return "boot=live" in Path("/proc/cmdline").read_text().split()
+    except OSError:
+        return False
+
+
+def theme_icon_uri(desktop_file):
+    """file:// URI of a launcher's icon in the current icon theme, or ''."""
+    try:
+        info = Gio.DesktopAppInfo.new_from_filename(desktop_file)
+        icon = info.get_icon() if info else None
+        if icon is None:
+            return ""
+        found = Gtk.IconTheme.get_default().lookup_by_gicon(icon, 128, 0)
+        return Path(found.get_filename()).as_uri() if found and found.get_filename() else ""
+    except (GLib.Error, TypeError):
+        return ""
+
+
 class StoreWindow(Gtk.ApplicationWindow):
     def __init__(self, application):
         super().__init__(application=application, title="nexStore")
-        self.set_default_size(1000, 720)
-        self.set_size_request(560, 480)
+        self.set_default_size(1180, 780)
+        self.set_size_request(640, 520)
         self.set_icon_name(APP_ID)
-        self.entries = {}
-        self.catalog = None
-        self.catalog_error = None
+        try:
+            self.curated = sources.load_catalog()
+            self.curated_error = None
+        except (OSError, ValueError, core.StoreError) as exc:
+            self.curated = {"apps": {}, "categories": [], "featured": [], "collections": []}
+            self.curated_error = f"The built-in catalog could not be read: {exc}"
+        self.meta = {}
+        self.flatpaks = {}
+        self.debs = set()
+        self.updates = set()
+        self.deb_icons = {}
+        self.scanned = False
+        self.web_entries = {}
+        self.web_catalog = None
+        self.web_error = None
         self.busy = {}
+        self.progress = {}
+        self.push_pending = False
+        self.live = is_live_session()
 
         manager = WebKit2.UserContentManager()
         manager.connect("script-message-received::nexstore", self.on_message)
@@ -80,46 +123,95 @@ class StoreWindow(Gtk.ApplicationWindow):
     def on_message(self, _manager, result):
         try:
             message = json.loads(result.get_js_value().to_string())
-            kind, app_id = message.get("type"), message.get("id")
+            kind, key = message.get("type"), message.get("id")
         except (ValueError, AttributeError):
             return
         if kind in ("ready", "refresh"):
             self.refresh()
-        elif kind in ("install", "update") and app_id in self.entries:
-            self.run_task(app_id, "installing" if kind == "install" else "updating",
-                          lambda: core.install(self.entries[app_id]),
-                          lambda manifest: f"{manifest['name']} is installed.")
-        elif kind == "uninstall" and core.valid_app_id(app_id):
-            name = self.display_name(app_id)
-            self.run_task(app_id, "removing", lambda: core.uninstall(app_id),
-                          lambda _result: f"{name} was removed.")
-        elif kind == "open" and core.valid_app_id(app_id):
-            self.open_app(app_id)
+        elif kind in ("install", "update", "uninstall") and isinstance(key, str):
+            self.start_action(kind, key)
+        elif kind == "open" and isinstance(key, str):
+            self.open_app(key)
+        elif kind == "updateAll":
+            for app_key in sorted(self.updates_pending()):
+                self.start_action("update", app_key)
+        elif kind == "systemUpdates":
+            self.launch_argv(["gnome-software", "--mode=updates"])
 
     def send(self, function, payload):
         run_js(self.web, f"window.nexStore && window.nexStore.{function}({json.dumps(payload)});")
 
     def push_state(self):
-        installed = core.installed_apps()
-        entries = list(self.entries.values())
+        # Coalesce bursts (metadata arriving, progress ticks) into one render.
+        if not self.push_pending:
+            self.push_pending = True
+            GLib.timeout_add(120, self._push_now)
+
+    def _push_now(self):
+        self.push_pending = False
         state = {
-            "status": "loading" if self.catalog is None else "ready",
-            "apps": core.state_for(entries, installed, catalog_known=self.catalog is not None),
+            "status": "ready" if self.scanned else "loading",
+            "apps": self.curated_apps() + self.web_apps(),
+            "categories": self.curated["categories"],
+            "featured": self.curated["featured"],
+            "collections": self.curated["collections"],
             "busy": self.busy,
+            "progress": self.progress,
+            "error": self.curated_error,
+            "live": self.live,
+            "web": {"status": "loading" if self.web_catalog is None and not self.web_error else
+                    ("error" if self.web_catalog is None else "ready"),
+                    "error": self.web_error or (self.web_catalog or {}).get("error"),
+                    "source": (self.web_catalog or {}).get("source"),
+                    "fetchedAt": (self.web_catalog or {}).get("fetched_at")},
         }
-        if self.catalog:
-            state.update(source=self.catalog.get("source"), fetchedAt=self.catalog.get("fetched_at"),
-                         error=self.catalog.get("error"), skipped=self.catalog.get("skipped", []))
-        elif self.catalog_error:
-            state.update(status="error", error=self.catalog_error)
         self.send("render", state)
+        return False
 
     def notify(self, message, ok=True):
         self.send("notify", {"message": message, "ok": ok})
 
-    def display_name(self, app_id):
-        manifest = core.read_manifest(app_id) or {}
-        return manifest.get("name") or self.entries.get(app_id, {}).get("name") or app_id
+    # --- state ------------------------------------------------------------------
+
+    def curated_apps(self):
+        apps = []
+        for key, entry in self.curated["apps"].items():
+            meta = self.meta.get(entry["flathub"], {}) if entry["flathub"] else {}
+            if entry["source"] == "flatpak":
+                installed = entry["ref"] in self.flatpaks
+            else:
+                installed = entry["ref"] in self.debs
+            icon = meta.get("icon") or (self.deb_icons.get(entry["ref"], "") if installed else "")
+            apps.append({
+                "id": key, "source": entry["source"], "name": entry["name"],
+                "summary": entry["summary"] or meta.get("summary", ""),
+                "category": entry["category"], "emoji": entry["emoji"], "icon": icon,
+                "developer": meta.get("developer", ""), "license": meta.get("license", ""),
+                "homepage": meta.get("homepage", ""), "description": meta.get("description", []),
+                "screenshots": meta.get("screenshots", []),
+                "installed": installed, "update": key in self.updates_pending(),
+            })
+        return apps
+
+    def web_apps(self):
+        installed = core.installed_apps()
+        merged = core.state_for(list(self.web_entries.values()), installed,
+                                catalog_known=self.web_catalog is not None)
+        return [{
+            "id": WEB_PREFIX + app["id"], "source": "web", "name": app["name"],
+            "summary": app.get("description", ""), "category": "web", "emoji": app.get("icon", ""),
+            "icon": "", "developer": "nexHTML", "license": "", "homepage": "",
+            "description": [{"type": "p", "text": app.get("description", "")}] if app.get("description") else [],
+            "screenshots": [], "installed": app["installed"], "update": app["update"],
+            "version": app.get("version", ""), "removedFromCatalog": app.get("removedFromCatalog", False),
+        } for app in merged]
+
+    def updates_pending(self):
+        pending = {sources.app_key("flatpak", ref) for ref in self.updates if ref in self.flatpaks}
+        for app in core.state_for(list(self.web_entries.values()), core.installed_apps()):
+            if app["installed"] and app["update"]:
+                pending.add(WEB_PREFIX + app["id"])
+        return pending
 
     # --- work -----------------------------------------------------------------
 
@@ -135,41 +227,159 @@ class StoreWindow(Gtk.ApplicationWindow):
         threading.Thread(target=runner, daemon=True).start()
 
     def refresh(self):
-        self.catalog, self.catalog_error = None, None
         self.push_state()
+        self.web_catalog, self.web_error = None, None
 
-        def done(result, error):
+        def web_done(result, error):
             if error:
-                self.catalog_error = error
+                self.web_error = error
             else:
-                self.catalog = result
-                self.entries = {entry["id"]: entry for entry in result["entries"]}
+                self.web_catalog = result
+                self.web_entries = {entry["id"]: entry for entry in result["entries"]}
             self.push_state()
             return False
-        self.in_thread(core.load_catalog, done)
+        self.in_thread(core.load_catalog, web_done)
+        self.scan_installed(check_updates=True)
+        self.load_metadata()
 
-    def run_task(self, app_id, label, work, success):
-        if app_id in self.busy:
-            return
-        self.busy[app_id] = label
-        self.push_state()
+    def scan_installed(self, check_updates=False):
+        refs = [e["ref"] for e in self.curated["apps"].values() if e["source"] == "deb"]
+
+        def work():
+            try:
+                flatpaks = sources.flatpak_installed()
+            except core.StoreError:
+                flatpaks = {}
+            return flatpaks, sources.deb_installed(refs)
 
         def done(result, error):
-            self.busy.pop(app_id, None)
+            if result:
+                self.flatpaks, self.debs = result
+                for name in self.debs:
+                    if name not in self.deb_icons:
+                        files = []
+                        try:
+                            files = sources.deb_desktop_files(name)
+                        except core.StoreError:
+                            pass
+                        self.deb_icons[name] = theme_icon_uri(files[0]) if files else ""
+            self.scanned = True
             self.push_state()
-            self.notify(error or success(result), ok=error is None)
+            if check_updates and self.flatpaks:
+                self.in_thread(sources.flatpak_updates, self.updates_done)
             return False
         self.in_thread(work, done)
 
-    def open_app(self, app_id):
-        if core.read_manifest(app_id) is None:
-            self.notify("That app is not installed.", ok=False)
+    def updates_done(self, result, error):
+        if result is not None:
+            self.updates = result
+            self.push_state()
+        return False
+
+    def load_metadata(self):
+        twins = sorted({e["flathub"] for e in self.curated["apps"].values() if e["flathub"]})
+
+        def fetch_all():
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                for app_id, meta in zip(twins, pool.map(sources.flathub_meta, twins)):
+                    GLib.idle_add(self.meta_arrived, app_id, meta)
+        threading.Thread(target=fetch_all, daemon=True).start()
+
+    def meta_arrived(self, app_id, meta):
+        if meta:
+            self.meta[app_id] = meta
+            self.push_state()
+        return False
+
+    def task_for(self, kind, key):
+        """(label, work(progress), success message) for an action, or None."""
+        if key.startswith(WEB_PREFIX):
+            web_id = key[len(WEB_PREFIX):]
+            entry = self.web_entries.get(web_id)
+            if kind in ("install", "update") and entry:
+                return ("Installing" if kind == "install" else "Updating",
+                        lambda progress: core.install(entry), f"{entry['name']} is installed.")
+            if kind == "uninstall" and core.valid_app_id(web_id):
+                name = (core.read_manifest(web_id) or {}).get("name") or web_id
+                return "Removing", lambda progress: core.uninstall(web_id), f"{name} was removed."
+            return None
+        entry = self.curated["apps"].get(key)
+        if not entry:
+            return None
+        ref, name = entry["ref"], entry["name"]
+        if entry["source"] == "flatpak":
+            scope = self.flatpaks.get(ref, "system")
+            if kind == "install":
+                return "Installing", lambda p: sources.flatpak_install(ref, p), f"{name} is installed."
+            if kind == "update":
+                return "Updating", lambda p: sources.flatpak_update(ref, scope, p), f"{name} is up to date."
+            return "Removing", lambda p: sources.flatpak_uninstall(ref, scope), f"{name} was removed."
+        if kind == "install":
+            return "Installing", lambda p: sources.deb_install(ref, p), f"{name} is installed."
+        if kind == "uninstall":
+            return "Removing", lambda p: sources.deb_uninstall(ref), f"{name} was removed."
+        return None
+
+    def start_action(self, kind, key):
+        task = self.task_for(kind, key)
+        if task is None or key in self.busy:
+            return
+        label, work, success = task
+        self.busy[key] = label
+        self.progress.pop(key, None)
+        self.push_state()
+
+        def progress(percent):
+            def update():
+                self.progress[key] = percent
+                self.push_state()
+                return False
+            GLib.idle_add(update)
+
+        def done(_result, error):
+            self.busy.pop(key, None)
+            self.progress.pop(key, None)
+            if error is None and kind == "update":
+                self.updates.discard(key.split(":", 1)[1])
+            self.notify(error or success, ok=error is None)
+            self.scan_installed()
+            return False
+        self.in_thread(lambda: work(progress), done)
+
+    def launch_argv(self, argv):
+        try:
+            subprocess.Popen(argv, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        except OSError as exc:
+            self.notify(f"Couldn't start {argv[0]}: {exc}", ok=False)
+            return False
+
+    def open_app(self, key):
+        if key.startswith(WEB_PREFIX):
+            web_id = key[len(WEB_PREFIX):]
+            if core.read_manifest(web_id) is None:
+                self.notify("That app is not installed.", ok=False)
+                return
+            self.launch_argv([sys.executable, str(Path(__file__).resolve()), "--app", web_id])
+            return
+        entry = self.curated["apps"].get(key)
+        if not entry:
             return
         try:
-            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--app", app_id],
-                             start_new_session=True)
-        except OSError as exc:
-            self.notify(f"Couldn't start the app: {exc}", ok=False)
+            if entry["source"] == "flatpak":
+                # Not the .desktop file: many are DBusActivatable, and the session
+                # bus doesn't know services installed since login.
+                self.launch_argv(["flatpak", "run", entry["ref"]])
+                return
+            else:
+                files = sources.deb_desktop_files(entry["ref"])
+                info = Gio.DesktopAppInfo.new_from_filename(files[0]) if files else None
+                if info is None:
+                    self.notify(f"{entry['name']} has no window to open; it may be a command-line tool.", ok=False)
+                    return
+            info.launch([], None)
+        except (GLib.Error, core.StoreError) as exc:
+            self.notify(f"Couldn't open {entry['name']}: {exc}", ok=False)
 
     def on_decide_policy(self, _webview, decision, decision_type):
         if decision_type not in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,

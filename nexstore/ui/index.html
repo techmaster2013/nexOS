@@ -7,37 +7,44 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <h1>nexStore</h1>
-      <p>Small web apps for nexOS. Installed apps work offline.</p>
+  <nav class="rail" aria-label="nexStore">
+    <div class="logo">
+      <span class="logo-tile" aria-hidden="true">✦</span>
+      <span>nexStore</span>
     </div>
-    <div class="tools">
-      <input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
-      <button id="refresh" class="button" type="button" title="Reload the catalog">Refresh</button>
-    </div>
-  </header>
+    <button class="nav" data-view="home" type="button"><span class="nav-icon" aria-hidden="true">⌂</span>Home</button>
+    <button class="nav" data-view="games" type="button"><span class="nav-icon" aria-hidden="true">🎮</span>Games</button>
+    <button class="nav" data-view="apps" type="button"><span class="nav-icon" aria-hidden="true">▦</span>Apps</button>
+    <button class="nav" data-view="web" type="button"><span class="nav-icon" aria-hidden="true">✨</span>Web apps</button>
+    <div class="rail-spacer"></div>
+    <button class="nav" data-view="library" type="button"><span class="nav-icon" aria-hidden="true">☰</span>Library<span id="updateBadge" class="badge" hidden></span></button>
+  </nav>
 
-  <div id="banner" class="banner" hidden>
-    <span id="bannerText"></span>
-    <button id="bannerRetry" class="button small" type="button">Try again</button>
+  <div class="main">
+    <header class="top">
+      <button id="back" class="icon-button" type="button" aria-label="Back" hidden>‹</button>
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search apps, games and more" aria-label="Search apps" autocomplete="off">
+      </div>
+      <button id="refresh" class="button quiet" type="button" title="Reload the catalogs">Refresh</button>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <main id="content" aria-live="polite"></main>
   </div>
 
-  <main id="content" aria-live="polite"></main>
-
-  <div id="toast" class="toast" role="status" hidden></div>
-
-  <template id="rowTemplate">
-    <article class="app">
-      <div class="icon" aria-hidden="true"></div>
-      <div class="meta">
-        <div class="title"><h3></h3><span class="version"></span></div>
-        <p class="description"></p>
+  <div id="lightbox" class="lightbox" hidden><img alt=""></div>
+  <div id="dialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden>
+    <div class="dialog">
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogBody"></p>
+      <div class="dialog-buttons">
+        <button id="dialogCancel" class="button" type="button">Cancel</button>
+        <button id="dialogOk" class="button danger" type="button"></button>
       </div>
-      <div class="actions"></div>
-    </article>
-  </template>
-
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
   <script src="app.js"></script>
 </body>
 </html>

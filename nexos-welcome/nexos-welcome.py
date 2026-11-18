@@ -132,10 +132,11 @@ class WelcomeWindow(Adw.ApplicationWindow):
         updates.add_suffix(self.button("Check for Updates", "gnome-software", "--mode=updates"))
         group.add(updates)
 
-        apps = Adw.ActionRow(title="Apps", subtitle=self.flatpak_status())
+        apps = Adw.ActionRow(title="Apps and games", subtitle=self.flatpak_status())
         apps.add_prefix(Gtk.Image.new_from_icon_name("view-app-grid-symbolic"))
-        apps.add_suffix(self.button("nexStore", "nexstore"))
-        apps.add_suffix(self.button("Software", "gnome-software"))
+        store = self.button("Open nexStore", "nexstore")
+        store.add_css_class("suggested-action")
+        apps.add_suffix(store)
         group.add(apps)
         return group
 
@@ -185,8 +186,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
         except (OSError, subprocess.TimeoutExpired):
             return "Flatpak is not available"
         if "flathub" in remotes:
-            return "Flathub is set up: get desktop apps in Software, web apps in nexStore"
-        return "Flathub is not configured; web apps are available in nexStore"
+            return "Chrome, Discord, Spotify, Steam and more from Flathub, plus nex web apps"
+        return "Flathub is not configured; nex web apps are available"
 
     def on_scheme_toggled(self, button):
         dark = button.get_active()

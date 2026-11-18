@@ -2,11 +2,11 @@
 Type=Application
 Name=nexStore
 GenericName=App Store
-Comment=Install and update nex web apps
+Comment=Get apps, games and nex web apps
 Exec=nexstore
 Icon=io.nexOS.nexStore
 Terminal=false
 Categories=System;PackageManager;
-Keywords=apps;store;install;nex;
+Keywords=apps;store;install;games;flatpak;flathub;software;nex;
 StartupNotify=true
 StartupWMClass=io.nexOS.nexStore

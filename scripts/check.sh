@@ -54,7 +54,7 @@ else
 fi
 
 # --- Python ------------------------------------------------------------------------
-for py in nexstore/nexstore.py nexstore/nexstore_core.py nexos-welcome/nexos-welcome.py \
+for py in nexstore/nexstore.py nexstore/nexstore_core.py nexstore/nexstore_sources.py nexos-welcome/nexos-welcome.py \
           nexos-installer/nexos-installer.py nexos-installer/nexos-install-backend \
           branding/render-assets.py branding/render-icons.py scripts/check-dconf-defaults.py; do
     python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$py" || bad "python syntax: $py"

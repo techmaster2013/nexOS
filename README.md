@@ -12,8 +12,9 @@ boot experience, hardware support and apps.
   optional encryption, works offline); Debian Installer stays for advanced setups
 - A newer kernel and firmware from Debian's official `trixie-backports`, for
   recent AMD laptops, plus the Broadcom `wl` driver for older MacBooks
-- nexStore for nex web apps, GNOME Software for Debian packages, Flatpaks
-  (Flathub) and firmware updates
+- nexStore, the app store: Flathub apps and games (Chrome, Discord, Spotify,
+  Steam, VS Code, Bottles...), Debian system tools and nex web apps in one
+  storefront; GNOME Software handles system and firmware updates
 - nexHTML-styled boot menus, GRUB theme and boot splash, installer banner and first-login welcome
 - [Pack](https://github.com/techmaster2013/pack) preinstalled as `pack`
 
@@ -31,7 +32,7 @@ hardware, but nexOS is not ready to be anyone's only operating system.
 | Broadcom `wl` (BCM4360 etc.) via DKMS with a Linux 7.2 patch | Implemented; awaits MacBook Air test |
 | nexGNOME: nexShell, dconf defaults, wallpapers, fonts | Implemented |
 | Plymouth theme (boot, shutdown, disk unlock) | Implemented |
-| nexStore (nex web apps: install, update, uninstall, offline) | Implemented |
+| nexStore (Flathub, Debian and nex web apps: browse, install, update, remove) | Implemented; Flathub/Debian installs VM-tested |
 | nexOS Welcome (first login) | Implemented |
 | Updates: GNOME Software for apt + Flatpak + firmware | Implemented (Debian components) |
 | Pack (multi-package-manager frontend), preinstalled | Implemented; pinned upstream commit + nexOS patch in `patches/pack/` |
@@ -91,9 +92,11 @@ firmware ─ GRUB (Debian signed shim) ─ backports kernel + initramfs
   install. See [docs/installer.md](docs/installer.md).
 - **Updates:** GNOME Software (PackageKit for apt, Flatpak, fwupd) notifies and
   installs; `sudo apt update && sudo apt full-upgrade` works as on Debian.
-- **nexStore** installs nex web apps from the
-  [nexHTML catalog](https://github.com/techmaster2013/nexHTML) into the user's
-  home; it doesn't touch system packages. See [nexstore/README.md](nexstore/README.md).
+- **nexStore** is the main storefront: a curated catalog of Flathub apps
+  (installed system-wide like GNOME Software does) and Debian packages (through
+  PackageKit), with Flathub's icons, screenshots and descriptions, plus nex web
+  apps from the [nexHTML catalog](https://github.com/techmaster2013/nexHTML).
+  See [nexstore/README.md](nexstore/README.md).
 - **Release identity:** `release.conf` is the only place the version is set.
   It ends up in `/etc/os-release`, `/usr/lib/nexos/`, the ISO label and the
   installer's disc info; `/usr/lib/nexos/build-info` records the commit and date.

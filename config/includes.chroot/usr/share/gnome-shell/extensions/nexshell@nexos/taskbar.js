@@ -523,7 +523,8 @@ export class Taskbar {
             for (const [label, id] of [
                 ['Files', 'org.gnome.Nautilus.desktop'], ['Terminal', 'org.gnome.Terminal.desktop'],
                 ['System Monitor', 'org.gnome.SystemMonitor.desktop'], ['Disks', 'org.gnome.DiskUtility.desktop'],
-                ['Software & Updates', 'org.gnome.Software.desktop'], ['Settings', 'org.gnome.Settings.desktop'],
+                ['nexStore', 'io.nexOS.nexStore.desktop'], ['Software & Updates', 'org.gnome.Software.desktop'],
+                ['Settings', 'org.gnome.Settings.desktop'],
             ]) {
                 const app = this._appSystem.lookup_app(id);
                 if (app)

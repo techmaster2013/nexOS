@@ -13,8 +13,9 @@ git
 htop
 pciutils
 usbutils
-# apt backend for GNOME Software updates
+# apt backend for GNOME Software updates; pkcon is how nexStore installs Debian apps
 packagekit
+packagekit-tools
 
 # GNOME core — deliberately avoid the full GNOME application bundle
 gnome-shell

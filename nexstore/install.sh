@@ -11,6 +11,8 @@ install -d "$LIBDIR/ui" "$PREFIX/bin" "$PREFIX/share/applications" \
     "$PREFIX/share/icons/hicolor/scalable/apps"
 install -m 0755 "$src/nexstore.py" "$LIBDIR/nexstore.py"
 install -m 0644 "$src/nexstore_core.py" "$LIBDIR/nexstore_core.py"
+install -m 0644 "$src/nexstore_sources.py" "$LIBDIR/nexstore_sources.py"
+install -m 0644 "$src/catalog.json" "$LIBDIR/catalog.json"
 for file in index.html style.css app.js; do
     install -m 0644 "$src/ui/$file" "$LIBDIR/ui/$file"
 done
