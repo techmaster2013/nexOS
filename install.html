@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Install nexOS</title>
+  <meta name="description" content="How to get nexOS Build 6 onto a computer: build or download the ISO, write a USB drive, boot it and run nexOS Installer.">
+  <meta name="theme-color" content="#0414a7">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css?family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* nexOS Setup Utility: the landing page's BIOS look (VT323, #0414a7 blue,
+       #aaaaaa bars) extended to a full setup screen. EGA-style accents only. */
+    :root {
+      color-scheme: dark;
+      --blue: #0414a7;
+      --blue-deep: #020c6e;
+      --gray: #aaaaaa;
+      --text: #e0e2f4;
+      --white: #ffffff;
+      --yellow: #ffff55;
+      --cyan: #55ffff;
+      --red: #ff5555;
+      --green: #55ff55;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--blue);
+      color: var(--text);
+      font-family: 'VT323', monospace;
+      font-size: 21px;
+      line-height: 1.2;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: var(--cyan); }
+    ::selection { background: var(--gray); color: var(--blue); }
+
+    .setup {
+      max-width: 1040px;
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 16px 16px;
+    }
+    .setup-title {
+      margin: 0;
+      padding: 4px 0 6px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: normal;
+      color: var(--white);
+      letter-spacing: 1px;
+    }
+
+    /* Menu bar */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      background: var(--gray);
+      padding: 0 6px;
+    }
+    .tab {
+      font: inherit;
+      color: var(--blue);
+      background: transparent;
+      border: 0;
+      padding: 2px 14px 3px;
+      cursor: pointer;
+    }
+    .tab[aria-selected="true"] { background: var(--blue); color: var(--white); }
+    .tab:focus-visible { outline: 2px dashed var(--blue); outline-offset: -4px; }
+    .tab[aria-selected="true"]:focus-visible { outline-color: var(--white); }
+
+    /* Main frame: settings on the left, help on the right */
+    .frame {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      border: 4px double var(--gray);
+      border-top: 0;
+      min-height: 420px;
+    }
+    .panel { padding: 14px 18px 18px; min-width: 0; }
+    .help {
+      border-left: 4px double var(--gray);
+      padding: 14px 16px 18px;
+    }
+    .help-title {
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--gray);
+      text-align: center;
+      font-size: 21px;
+      font-weight: normal;
+      color: var(--text);
+    }
+    .help-body { color: var(--text); white-space: pre-line; }
+    .help-body .hint { color: var(--yellow); }
+
+    .section { display: block; }
+    .js .section { display: none; }
+    .js .section.active { display: block; }
+    .section > h2 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      font-weight: normal;
+      color: var(--yellow);
+    }
+    .group {
+      margin: 16px 0 6px;
+      color: var(--cyan);
+    }
+    .group:first-of-type { margin-top: 0; }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 12px;
+      width: 100%;
+      margin: 0;
+      padding: 1px 6px 2px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: default;
+    }
+    .item[data-kind] { cursor: pointer; }
+    .item .label::before { content: ""; display: inline-block; width: 2ch; }
+    .item[data-kind="sub"] .label::before { content: "\25B6 "; color: var(--cyan); }
+    .item[data-kind="link"] .label::before { content: "\00BB "; color: var(--cyan); }
+    .item[data-kind="copy"] .label::before { content: "$ "; color: var(--cyan); }
+    .item .value { color: var(--white); overflow-wrap: anywhere; }
+    .item .value.warn { color: var(--yellow); }
+    .item .value.bad { color: var(--red); }
+    .item .value.ok { color: var(--green); }
+    .item:hover { background: rgba(170, 170, 170, 0.18); }
+    .item:focus { outline: none; }
+    .item:focus, .item.current { background: var(--gray); color: var(--blue); }
+    .item:focus .value, .item.current .value,
+    .item:focus .label::before, .item.current .label::before { color: var(--blue); }
+
+    .sub { display: none; }
+    .sub.open { display: block; }
+    .js .section.has-open-sub > .list { display: none; }
+    .sub h3 { margin: 0 0 8px; font-size: 21px; font-weight: normal; color: var(--yellow); }
+    .sub p { margin: 0 0 10px; }
+    pre {
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      background: var(--blue-deep);
+      border: 2px solid var(--gray);
+      color: var(--white);
+      font: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .back {
+      font: inherit;
+      color: var(--blue);
+      background: var(--gray);
+      border: 0;
+      padding: 0 10px 2px;
+      cursor: pointer;
+    }
+    .back:focus-visible { outline: 2px dashed var(--white); outline-offset: 2px; }
+
+    /* Key legend */
+    .keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 22px;
+      background: var(--gray);
+      color: var(--blue);
+      padding: 3px 12px 4px;
+    }
+    .keys b { font-weight: normal; color: var(--white); background: var(--blue); padding: 0 5px; margin-right: 6px; }
+    .footer-note { margin: 10px 0 0; text-align: center; opacity: 0.8; }
+
+    /* Dialog */
+    .dialog-backdrop {
+      position: fixed; inset: 0;
+      display: none;
+      align-items: center; justify-content: center;
+      background: rgba(2, 8, 80, 0.55);
+      padding: 16px;
+    }
+    .dialog-backdrop.open { display: flex; }
+    .dialog {
+      width: min(460px, 100%);
+      background: var(--gray);
+      color: var(--blue);
+      border: 4px double var(--blue);
+      box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.45);
+      padding: 4px 18px 16px;
+      text-align: center;
+    }
+    .dialog h2 { margin: 0 0 12px; font-size: 21px; font-weight: normal; background: var(--blue); color: var(--white); }
+    .dialog p { margin: 0 0 14px; }
+    .dialog button {
+      font: inherit; border: 0; margin: 0 10px; padding: 0 14px 2px;
+      background: transparent; color: var(--blue); cursor: pointer;
+    }
+    .dialog button:focus { outline: none; background: var(--blue); color: var(--white); }
+
+    /* POST screen */
+    .post {
+      position: fixed; inset: 0;
+      background: #000;
+      color: #c0c0c0;
+      padding: 24px;
+      display: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .post.show { display: block; }
+    .post .brand { color: var(--white); }
+    .post .prompt { margin-top: 28px; color: var(--white); }
+    .post p { margin: 0 0 4px; }
+    .post .blink { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .post .blink { animation: none; } }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 760px) {
+      body { font-size: 20px; }
+      .setup { padding: 6px 16px 16px; }
+      .frame { grid-template-columns: 1fr; }
+      .help { border-left: 0; border-top: 4px double var(--gray); }
+      .item { grid-template-columns: 1fr; gap: 0; padding: 3px 6px 4px; }
+      .item .value { padding-left: 2ch; }
+      .keys .wide { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="post" id="post" aria-hidden="true">
+    <p class="brand">nexOS Setup Utility v6.0 &mdash; Build 6</p>
+    <p>Copyright (C) 2026 nexOS Project. Built on Debian 13 "Trixie".</p>
+    <p>&nbsp;</p>
+    <p>CPU : x86-64 compatible processor ........ OK</p>
+    <p>Memory Test : <span id="post-mem">0</span>K</p>
+    <p>Detecting USB devices ... <span id="post-usb"></span></p>
+    <p>Secure Boot : shim + signed GRUB ......... supported</p>
+    <p class="prompt">Press <span class="blink">DEL</span> to enter SETUP &middot; any key or tap continues</p>
+  </div>
+
+  <div class="setup">
+    <h1 class="setup-title">nexOS Setup Utility</h1>
+
+    <div class="tabs" role="tablist" aria-label="Setup pages">
+      <button class="tab" role="tab" id="tab-main" aria-controls="main" data-tab="main">Main</button>
+      <button class="tab" role="tab" id="tab-download" aria-controls="download" data-tab="download">Download</button>
+      <button class="tab" role="tab" id="tab-usb" aria-controls="usb" data-tab="usb">USB</button>
+      <button class="tab" role="tab" id="tab-boot" aria-controls="boot" data-tab="boot">Boot</button>
+      <button class="tab" role="tab" id="tab-install" aria-controls="install" data-tab="install">Install</button>
+      <button class="tab" role="tab" id="tab-hardware" aria-controls="hardware" data-tab="hardware">Hardware</button>
+      <button class="tab" role="tab" id="tab-exit" aria-controls="exit" data-tab="exit">Exit</button>
+    </div>
+
+    <div class="frame">
+      <main class="panel">
+
+        <section class="section" id="main" role="tabpanel" aria-labelledby="tab-main">
+          <h2 class="sr-only">Main</h2>
+          <div class="list">
+            <div class="group">System Information</div>
+            <button class="item" data-help="The current nexOS release. Build 6 is in development: it boots and installs on real hardware, but it is not ready to be anyone's only operating system."><span class="label">nexOS Version</span><span class="value">[Build 6]</span></button>
+            <button class="item" data-help="nexOS keeps Debian's packages, repositories and security updates. `sudo apt update && sudo apt full-upgrade` works exactly as on Debian."><span class="label">Based on</span><span class="value">[Debian 13 "Trixie"]</span></button>
+            <button class="item" data-help="GNOME 48 with the nexShell extension: a bottom taskbar, nexMenu on the Super key, Task View, a tray with a two-line clock, and nexEM to edit the taskbar. Familiar if you come from Windows 11."><span class="label">Desktop</span><span class="value">[nexGNOME]</span></button>
+            <button class="item" data-help="Debian's own trixie-backports kernel and firmware, for recent AMD laptops. The Broadcom wl driver is included for older MacBooks."><span class="label">Kernel</span><span class="value">[Linux 7.2, backports]</span></button>
+            <button class="item" data-help="64-bit PCs only (amd64). No 32-bit or ARM images."><span class="label">Architecture</span><span class="value">[x86-64]</span></button>
+            <button class="item" data-help="UEFI with Secure Boot on (Debian's signed shim and GRUB), UEFI with it off, or legacy BIOS."><span class="label">Firmware</span><span class="value">[UEFI / BIOS]</span></button>
+            <div class="group">Minimum Requirements</div>
+            <button class="item" data-help="2 GB works for the live session and installing. 4 GB or more is recommended for a browser and a few apps."><span class="label">Memory</span><span class="value">[2 GB &mdash; 4 GB+ recommended]</span></button>
+            <button class="item" data-help="nexOS Installer refuses disks under 16 GB. 32 GB or more also gets a swap file."><span class="label">Disk</span><span class="value">[16 GB &mdash; 32 GB+ recommended]</span></button>
+            <button class="item" data-help="The image is about 3 GB. Everything on the USB drive is erased when you write it."><span class="label">USB drive</span><span class="value">[4 GB or larger]</span></button>
+            <button class="item" data-help="Not needed to install: everything comes from the USB drive. Connect later for updates, Flathub and nexStore."><span class="label">Internet</span><span class="value ok">[Not required]</span></button>
+          </div>
+        </section>
+
+        <section class="section" id="download" role="tabpanel" aria-labelledby="tab-download">
+          <h2 class="sr-only">Download</h2>
+          <div class="list">
+            <div class="group">Image</div>
+            <button class="item" data-help="There is no published ISO for Build 6 yet. When there is, it will be on the GitHub releases page. Until then, build it yourself (next item)."><span class="label">ISO image</span><span class="value warn">[Not published yet]</span></button>
+            <button class="item" data-kind="link" data-href="https://github.com/techmaster2013/nexOS/releases" data-help="Opens the GitHub releases page, where published images will appear.\n\n<span class='hint'>Enter</span> opens the page."><span class="label">Releases page</span><span class="value">[github.com]</span></button>
+            <button class="item" data-kind="sub" data-sub="sub-build" data-help="Build the ISO from source with live-build. On Debian Trixie it builds natively; elsewhere (e.g. Fedora) inside a Debian container with Podman.\n\n<span class='hint'>Enter</span> shows the steps."><span class="label">Build from source</span><span class="value">[30&ndash;60 min]</span></button>
+            <button class="item" data-kind="sub" data-sub="sub-verify" data-help="Check that the image was not damaged in transit before writing it.\n\n<span class='hint'>Enter</span> shows how."><span class="label">Verify the image</span><span class="value">[sha256]</span></button>
+          </div>
+          <div class="sub" id="sub-build">
+            <h3>Build from source</h3>
+            <p>Needs about 20 GB free and a fast connection the first time; later builds reuse the package cache.</p>
+            <pre>git clone https://github.com/techmaster2013/nexOS.git
+cd nexOS
+scripts/check.sh   # quick static checks
+scripts/build.sh   # the ISO build</pre>
+            <p>Output: <span style="color: var(--white)">live-image-amd64.hybrid.iso</span> (about 3 GB) in the repository root. Test it in a VM with <span style="color: var(--white)">scripts/test-iso.sh</span>.</p>
+            <button class="back" data-back>&lt; Esc: Back</button>
+          </div>
+          <div class="sub" id="sub-verify">
+            <h3>Verify the image</h3>
+            <pre>sha256sum live-image-amd64.hybrid.iso</pre>
+            <p>Compare the result with the checksum published next to the image. Different numbers mean a damaged download: get it again.</p>
+            <button class="back" data-back>&lt; Esc: Back</button>
+          </div>
+        </section>
+
+        <section class="section" id="usb" role="tabpanel" aria-labelledby="tab-usb">
+          <h2 class="sr-only">USB</h2>
+          <div class="list">
+            <div class="group">Write the image to a USB drive</div>
+            <button class="item" data-help="Everything on the USB drive is erased. Copying the .iso file onto the drive as a file does NOT work: it has to be written as an image."><span class="label">Warning</span><span class="value bad">[Erases the USB drive]</span></button>
+            <button class="item" data-kind="link" data-href="https://fedoraproject.org/workstation/download" data-help="Fedora Media Writer runs on Windows, macOS and Linux. Choose 'Select .iso file', pick the nexOS image and your USB drive.\n\n<span class='hint'>Enter</span> opens the download page."><span class="label">Fedora Media Writer</span><span class="value">[Windows / macOS / Linux]</span></button>
+            <button class="item" data-kind="link" data-href="https://etcher.balena.io/" data-help="balenaEtcher: Flash from file, select the drive, Flash.\n\n<span class='hint'>Enter</span> opens the download page."><span class="label">balenaEtcher</span><span class="value">[Windows / macOS / Linux]</span></button>
+            <button class="item" data-kind="link" data-href="https://rufus.ie/" data-help="Rufus on Windows: select the ISO and, when asked, choose 'Write in DD Image mode'. ISO mode can produce a drive that does not boot.\n\n<span class='hint'>Enter</span> opens the download page."><span class="label">Rufus</span><span class="value">[Windows, use DD mode]</span></button>
+            <button class="item" data-help="On a Linux desktop with GNOME: open Disks, select the USB drive, menu (three dots) > Restore Disk Image, choose the ISO."><span class="label">GNOME Disks</span><span class="value">[Linux]</span></button>
+            <button class="item" data-kind="sub" data-sub="sub-dd" data-help="Write the image from a terminal on Linux or macOS. Double-check the device name: dd overwrites whatever you point it at.\n\n<span class='hint'>Enter</span> shows the command."><span class="label">dd command</span><span class="value">[Terminal]</span></button>
+          </div>
+          <div class="sub" id="sub-dd">
+            <h3>Write with dd (Linux)</h3>
+            <p>Find the USB drive (e.g. /dev/sdb, not a partition like /dev/sdb1) with <span style="color: var(--white)">lsblk</span>, then:</p>
+            <pre>sudo dd if=live-image-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync</pre>
+            <p>On macOS use <span style="color: var(--white)">diskutil list</span>, <span style="color: var(--white)">diskutil unmountDisk /dev/diskN</span> and <span style="color: var(--white)">of=/dev/rdiskN bs=4m</span>.</p>
+            <button class="back" data-back>&lt; Esc: Back</button>
+          </div>
+        </section>
+
+        <section class="section" id="boot" role="tabpanel" aria-labelledby="tab-boot">
+          <h2 class="sr-only">Boot</h2>
+          <div class="list">
+            <div class="group">Boot menu key (press right after power on)</div>
+            <button class="item" data-help="Lenovo laptops: F12 (Fn+F12 on some), or the small Novo button with a paper clip, then Boot Menu."><span class="label">Lenovo</span><span class="value">[F12 / Novo button]</span></button>
+            <button class="item"><span class="label">Dell</span><span class="value">[F12]</span></button>
+            <button class="item"><span class="label">HP</span><span class="value">[F9, or Esc then F9]</span></button>
+            <button class="item"><span class="label">ASUS</span><span class="value">[F8 or Esc]</span></button>
+            <button class="item"><span class="label">Acer</span><span class="value">[F12]</span></button>
+            <button class="item"><span class="label">MSI</span><span class="value">[F11]</span></button>
+            <button class="item" data-help="Intel Macs: hold the Option (&#8997;) key while turning on, then pick the orange 'EFI Boot' drive. Apple Silicon Macs cannot run nexOS."><span class="label">Mac (Intel)</span><span class="value">[Hold Option]</span></button>
+            <div class="group">nexOS boot menu</div>
+            <button class="item" data-help="The default entry. Starts the live session: try nexOS without changing your computer, then install with nexOS Installer."><span class="label">Try or install nexOS</span><span class="value ok">[Default]</span></button>
+            <button class="item" data-help="Debian Installer in nexOS colours, for dual boot next to Windows, your own partitions, LVM or RAID."><span class="label">Advanced install</span><span class="value">[Debian Installer]</span></button>
+            <button class="item" data-help="The live session logs in by itself. If the screen asks for a password (after logging out, or for sudo in a terminal), use these."><span class="label">Live login</span><span class="value">[nexos-user / nex]</span></button>
+            <button class="item" data-help="Leave Secure Boot on. nexOS boots through Debian's Microsoft-signed shim. Only the Broadcom wl Wi-Fi driver needs its DKMS key enrolled (mokutil) with Secure Boot on."><span class="label">Secure Boot</span><span class="value ok">[Supported]</span></button>
+          </div>
+        </section>
+
+        <section class="section" id="install" role="tabpanel" aria-labelledby="tab-install">
+          <h2 class="sr-only">Install</h2>
+          <div class="list">
+            <div class="group">nexOS Installer</div>
+            <button class="item" data-help="In the live session, click the first icon on the taskbar (Install nexOS), or the Install button in nexOS Welcome."><span class="label">1. Start</span><span class="value">[Install nexOS]</span></button>
+            <button class="item" data-help="Pick your language and time zone. The keyboard layout follows your language; change it on the next page if needed."><span class="label">2. Region</span><span class="value">[Language, time zone]</span></button>
+            <button class="item" data-help="Choose the layout printed on your keys. The live session switches to it so you can test typing."><span class="label">3. Keyboard</span><span class="value">[Layout + test field]</span></button>
+            <button class="item" data-help="nexOS uses the whole disk you choose and ERASES everything on it. Turn on encryption to protect your files if the computer is lost; you will type the passphrase at every start."><span class="label">4. Disk</span><span class="value warn">[Erase disk, encrypt?]</span></button>
+            <button class="item" data-help="Your name, a username and password, and the computer's name. This account uses sudo; root stays locked."><span class="label">5. Account</span><span class="value">[Name, password]</span></button>
+            <button class="item" data-help="Check everything, then Install and confirm 'Erase and Install'. Nothing changes before that."><span class="label">6. Review</span><span class="value">[Erase and Install]</span></button>
+            <button class="item" data-help="About 10 minutes. Then Restart now and remove the USB drive when the screen goes dark."><span class="label">7. Install</span><span class="value">[~10 minutes]</span></button>
+            <div class="group">Afterwards</div>
+            <button class="item" data-help="Software (GNOME Software) installs Debian updates, Flatpak apps from Flathub and firmware. nexStore adds nex web apps."><span class="label">Updates and apps</span><span class="value">[Software, nexStore]</span></button>
+            <button class="item" data-help="Press Super for nexMenu. Right-click the nex button and choose nexEM to move taskbar icons, float the taskbar or change its size."><span class="label">Make it yours</span><span class="value">[nexMenu, nexEM]</span></button>
+            <button class="item" data-help="Keeping Windows next to nexOS needs the Advanced install (Debian Installer) and free space on the disk. Back up first."><span class="label">Dual boot</span><span class="value">[Advanced install]</span></button>
+          </div>
+        </section>
+
+        <section class="section" id="hardware" role="tabpanel" aria-labelledby="tab-hardware">
+          <h2 class="sr-only">Hardware</h2>
+          <div class="list">
+            <div class="group">Tested</div>
+            <button class="item" data-help="Live session, nexOS Installer (encrypted, UEFI), Debian Installer, Secure Boot and updates: verified in QEMU/KVM with OVMF."><span class="label">QEMU / KVM</span><span class="value ok">[Works]</span></button>
+            <button class="item" data-help="Ryzen AI 7 445 with Radeon 840M. Booted on Debian's old kernel at 800x600; nexOS now ships the 7.2 backports kernel and AMD firmware. Native resolution, touchscreen and suspend still need confirming."><span class="label">IdeaPad 5 2-in-1 14AGP11</span><span class="value warn">[Needs testing]</span></button>
+            <button class="item" data-help="BCM4360 Wi-Fi uses the Broadcom wl driver (DKMS) that nexOS includes. Wi-Fi still needs confirming on the real machine."><span class="label">MacBook Air 13" 2017</span><span class="value warn">[Needs testing]</span></button>
+            <div class="group">Known limitations</div>
+            <button class="item" data-help="NVIDIA GPUs use the open nouveau driver. There is no proprietary NVIDIA driver setup."><span class="label">NVIDIA</span><span class="value">[nouveau only]</span></button>
+            <button class="item" data-help="The wl driver package blacklists b43, b44, bcma, brcmsmac and ssb. Old b43-only Wi-Fi and BCM4401 Ethernet need the blacklist edited."><span class="label">Old Broadcom</span><span class="value">[Blacklisted by wl]</span></button>
+            <button class="item" data-kind="link" data-href="https://github.com/techmaster2013/nexOS/issues" data-help="Tried nexOS on a machine? Say what worked and what didn't.\n\n<span class='hint'>Enter</span> opens GitHub issues."><span class="label">Report hardware</span><span class="value">[GitHub issues]</span></button>
+          </div>
+        </section>
+
+        <section class="section" id="exit" role="tabpanel" aria-labelledby="tab-exit">
+          <h2 class="sr-only">Exit</h2>
+          <div class="list">
+            <button class="item" data-kind="exit" data-help="Leave Setup and go back to the nexOS home page.\n\n<span class='hint'>Enter</span> or F10."><span class="label">Save Changes and Exit</span><span class="value">[nexOS home]</span></button>
+            <button class="item" data-kind="link" data-href="https://github.com/techmaster2013/nexOS" data-help="The source: live-build configuration, nexShell, nexOS Installer and the rest."><span class="label">GitHub repository</span><span class="value">[techmaster2013/nexOS]</span></button>
+            <button class="item" data-kind="link" data-href="https://github.com/techmaster2013/nexOS/blob/main/README.md" data-help="What nexOS is, its status and how the pieces fit."><span class="label">Read the README</span><span class="value">[README.md]</span></button>
+            <button class="item" data-kind="link" data-href="https://github.com/techmaster2013/nexOS/blob/main/docs/installer.md" data-help="Exactly what nexOS Installer does to the disk, step by step."><span class="label">Installer details</span><span class="value">[docs/installer.md]</span></button>
+            <button class="item" data-kind="defaults" data-help="Go back to the Main page, like F9 in a real setup utility."><span class="label">Load Setup Defaults</span><span class="value">[F9]</span></button>
+          </div>
+        </section>
+      </main>
+
+      <aside class="help" aria-live="polite">
+        <h2 class="help-title">Item Specific Help</h2>
+        <div class="help-body" id="help">Use the arrow keys or click. Pages go left and right; items go up and down.</div>
+      </aside>
+    </div>
+
+    <div class="keys" aria-hidden="true">
+      <span><b>&uarr;&darr;</b>Select Item</span>
+      <span><b>&larr;&rarr;</b>Select Menu</span>
+      <span><b>Enter</b>Select</span>
+      <span class="wide"><b>Esc</b>Back</span>
+      <span class="wide"><b>F9</b>Defaults</span>
+      <span class="wide"><b>F10</b>Exit</span>
+    </div>
+    <p class="footer-note">nexOS // debian 13 // work in progress &middot; <a href="index.html">home</a></p>
+  </div>
+
+  <div class="dialog-backdrop" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog">
+      <h2 id="dialog-title">Setup Confirmation</h2>
+      <p>Save configuration and exit to the nexOS home page?</p>
+      <button id="dialog-yes">[ Yes ]</button>
+      <button id="dialog-no">[ No ]</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.documentElement.classList.add('js');
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+      var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+      var help = document.getElementById('help');
+      var dialog = document.getElementById('dialog');
+      var defaultHelp = help.innerHTML;
+      var current = 0;
+
+      function store(key, value) {
+        try { sessionStorage.setItem(key, value); } catch (e) { /* private mode */ }
+      }
+      function recall(key) {
+        try { return sessionStorage.getItem(key); } catch (e) { return null; }
+      }
+      function items(section) {
+        var open = section.querySelector('.sub.open');
+        if (open) return Array.prototype.slice.call(open.querySelectorAll('.back'));
+        return Array.prototype.slice.call(section.querySelectorAll('.list .item'));
+      }
+      function markCurrent(item) {
+        Array.prototype.slice.call(document.querySelectorAll('.item.current')).forEach(function (other) {
+          other.classList.remove('current');
+        });
+        if (item) item.classList.add('current');
+      }
+      function showHelp(item) {
+        markCurrent(item);
+        var text = item && item.getAttribute('data-help');
+        if (!text && item) {
+          var label = item.querySelector('.label').textContent;
+          var value = item.querySelector('.value').textContent;
+          text = label + ': ' + value.replace(/^\[|\]$/g, '');
+        }
+        help.innerHTML = text ? text.replace(/\\n/g, '\n') : defaultHelp;
+      }
+      function selectTab(index, focusTab) {
+        current = (index + tabs.length) % tabs.length;
+        tabs.forEach(function (tab, i) {
+          var active = i === current;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.tabIndex = active ? 0 : -1;
+          sections[i].classList.toggle('active', active);
+        });
+        closeSub(sections[current], false);
+        store('nexos-setup-tab', tabs[current].getAttribute('data-tab'));
+        var first = items(sections[current])[0];
+        if (focusTab) tabs[current].focus();
+        else if (first) first.focus();
+        showHelp(first);
+        if (location.hash !== '#' + tabs[current].getAttribute('data-tab'))
+          history.replaceState(null, '', '#' + tabs[current].getAttribute('data-tab'));
+      }
+      function openSub(section, id) {
+        var sub = document.getElementById(id);
+        sub.classList.add('open');
+        section.classList.add('has-open-sub');
+        sub.querySelector('.back').focus();
+        help.innerHTML = 'Esc or Enter on Back returns to the list.';
+      }
+      function closeSub(section, refocus) {
+        var open = section.querySelector('.sub.open');
+        if (!open) return false;
+        open.classList.remove('open');
+        section.classList.remove('has-open-sub');
+        if (refocus) {
+          var opener = section.querySelector('[data-sub="' + open.id + '"]');
+          if (opener) { opener.focus(); showHelp(opener); }
+        }
+        return true;
+      }
+      function activate(item) {
+        var kind = item.getAttribute('data-kind');
+        if (kind === 'link') window.open(item.getAttribute('data-href'), '_blank', 'noopener');
+        else if (kind === 'sub') openSub(sections[current], item.getAttribute('data-sub'));
+        else if (kind === 'exit') openDialog();
+        else if (kind === 'defaults') selectTab(0, false);
+      }
+      function openDialog() {
+        dialog.classList.add('open');
+        document.getElementById('dialog-yes').focus();
+      }
+      function closeDialog() {
+        dialog.classList.remove('open');
+        selectTab(tabs.length - 1, false);
+      }
+
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { selectTab(i, true); });
+      });
+      sections.forEach(function (section) {
+        section.addEventListener('focusin', function (event) {
+          if (event.target.classList.contains('item')) showHelp(event.target);
+        });
+        section.addEventListener('mouseover', function (event) {
+          var item = event.target.closest('.item');
+          if (item) showHelp(item);
+        });
+        section.addEventListener('click', function (event) {
+          var item = event.target.closest('.item');
+          if (item) { item.focus(); activate(item); return; }
+          if (event.target.closest('[data-back]')) closeSub(section, true);
+        });
+      });
+      document.getElementById('dialog-yes').addEventListener('click', function () { location.href = 'index.html'; });
+      document.getElementById('dialog-no').addEventListener('click', closeDialog);
+
+      document.addEventListener('keydown', function (event) {
+        if (post.classList.contains('show')) return;
+        if (dialog.classList.contains('open')) {
+          if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
+          else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            var yes = document.getElementById('dialog-yes');
+            (document.activeElement === yes ? document.getElementById('dialog-no') : yes).focus();
+          }
+          return;
+        }
+        var section = sections[current];
+        var list = items(section);
+        var index = list.indexOf(document.activeElement);
+        switch (event.key) {
+        case 'ArrowRight': event.preventDefault(); selectTab(current + 1, tabs.indexOf(document.activeElement) >= 0); break;
+        case 'ArrowLeft': event.preventDefault(); selectTab(current - 1, tabs.indexOf(document.activeElement) >= 0); break;
+        case 'ArrowDown':
+          event.preventDefault();
+          if (list.length) list[index < 0 ? 0 : Math.min(index + 1, list.length - 1)].focus();
+          break;
+        case 'ArrowUp':
+          event.preventDefault();
+          if (index <= 0) tabs[current].focus();
+          else list[index - 1].focus();
+          break;
+        case 'Home': if (list.length) { event.preventDefault(); list[0].focus(); } break;
+        case 'End': if (list.length) { event.preventDefault(); list[list.length - 1].focus(); } break;
+        case 'Escape': event.preventDefault(); if (!closeSub(section, true)) selectTab(current, true); break;
+        case 'F9': event.preventDefault(); selectTab(0, false); break;
+        case 'F10': event.preventDefault(); openDialog(); break;
+        case 'Enter':
+          if (document.activeElement && document.activeElement.classList.contains('item')) {
+            event.preventDefault();
+            activate(document.activeElement);
+          } else if (document.activeElement && document.activeElement.hasAttribute('data-back')) {
+            event.preventDefault();
+            closeSub(section, true);
+          }
+          break;
+        }
+      });
+
+      // Start on the page in the URL (#install), the last page, or Main.
+      var start = (location.hash || '').slice(1) || recall('nexos-setup-tab') || 'main';
+      var startIndex = Math.max(0, tabs.map(function (t) { return t.getAttribute('data-tab'); }).indexOf(start));
+
+      // A short POST screen once per visit; any key, click or tap skips it.
+      var post = document.getElementById('post');
+      function enterSetup() {
+        if (!post.classList.contains('show')) return;
+        post.classList.remove('show');
+        store('nexos-setup-posted', '1');
+        selectTab(startIndex, false);
+      }
+      if (recall('nexos-setup-posted') || location.hash) {
+        selectTab(startIndex, false);
+      } else {
+        post.classList.add('show');
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var mem = document.getElementById('post-mem');
+        var total = 4194304, done = reduce ? total : 0;
+        var timer = setInterval(function () {
+          done = Math.min(total, done + 262144);
+          mem.textContent = done + (done === total ? ' OK' : '');
+          if (done === total) {
+            clearInterval(timer);
+            document.getElementById('post-usb').textContent = 'nexOS Live USB';
+          }
+        }, reduce ? 0 : 55);
+        setTimeout(enterSetup, reduce ? 900 : 2200);
+        post.addEventListener('click', enterSetup);
+        document.addEventListener('keydown', function skip() {
+          document.removeEventListener('keydown', skip);
+          enterSetup();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
