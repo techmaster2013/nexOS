@@ -1,8 +1,8 @@
 {
   "uuid": "nexshell@nexos",
   "name": "nexShell",
-  "description": "The nexOS desktop shell, including nexShelf and nexEM.",
-  "version": 7,
+  "description": "The nexOS desktop shell: the taskbar, nexMenu and nexEM (taskbar edit mode).",
+  "version": 8,
   "shell-version": [
     "48"
   ],

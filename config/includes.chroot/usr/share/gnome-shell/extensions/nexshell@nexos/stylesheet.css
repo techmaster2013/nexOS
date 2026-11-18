@@ -1,39 +1,365 @@
-/* nexGNOME: restrained purple/blue surfaces; GNOME owns system UI. */
-#panel.nex-panel {
-    background-color: rgba(23, 23, 34, 0.94);
-    color: #eeedf5;
-    box-shadow: none;
+/* nexGNOME: ink surfaces, a violet-to-blue nexOS accent, 6-14px radii and
+   hairline borders. Familiar desktop shapes (bottom taskbar, two-line clock,
+   start-style menu) without GNOME's pill buttons or Windows' flat blue.
+   Palette: ink #181623 / #1e1c2b, raised #2a2739, text #f2f0fa, dim #aba6c0,
+   accent #8b7bff, accent-blue #5f9bff. */
+
+/* --- taskbar --------------------------------------------------------------- */
+#nex-taskbar {
+    color: #f2f0fa;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
+    padding: 0 6px;
 }
-#nex-shelf {
-    color: #eeedf5;
-    padding: 3px 8px;
-    spacing: 6px;
-    border: 1px solid rgba(186, 179, 216, 0.22);
+#nex-taskbar.floating {
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
-.nex-launcher, .nex-app-button {
-    border-radius: 8px;
-    padding: 2px 9px;
+#nex-taskbar.nex-em-active {
+    border: 2px solid #8b7bff;
 }
-.nex-launcher:hover, .nex-app-button:hover, .nex-menu-tab:hover {
-    background-color: rgba(190, 181, 224, 0.14);
+.nex-taskbar-section { spacing: 2px; }
+.nex-apps { spacing: 2px; padding: 0 2px; }
+
+.nex-taskbar-button, .nex-app-button, .nex-workspace, .nex-show-desktop {
+    border-radius: 7px;
+    transition-duration: 120ms;
 }
-.nex-launcher:focus, .nex-app-button:focus, .nex-menu-tab:focus {
-    box-shadow: inset 0 0 0 2px #aaa0e8;
+.nex-taskbar-button { padding: 7px 10px; color: #f2f0fa; }
+.nex-taskbar-button:hover, .nex-app-button:hover, .nex-workspace:hover {
+    background-color: rgba(255, 255, 255, 0.08);
 }
-.nex-app-button:checked { background-color: rgba(141, 127, 207, 0.25); }
-.nex-shelf-separator { width: 1px; margin: 8px 4px; background-color: rgba(186, 179, 216, 0.25); }
-.nex-apps { spacing: 2px; }
-.nex-app-content { spacing: 2px; }
-.nex-app-indicator { width: 12px; height: 3px; border-radius: 2px; background-color: #aaa0e8; }
+.nex-taskbar-button:active, .nex-app-button:active {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+.nex-taskbar-button:focus, .nex-app-button:focus, .nex-workspace:focus,
+.nex-tile:focus, .nex-row:focus, .nex-recent:focus, .nex-menu-pill:focus,
+.nex-menu-icon-button:focus, .nex-power-button:focus, .nex-menu-footer-button:focus {
+    box-shadow: inset 0 0 0 2px rgba(139, 123, 255, 0.85);
+}
+.nex-button { padding: 5px 8px; }
+
+.nex-app-button { padding: 0; }
+.nex-app-button:checked {
+    background-color: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.nex-app-button.urgent { background-color: rgba(255, 170, 70, 0.22); }
+.nex-app-button.selected { box-shadow: inset 0 0 0 2px #8b7bff; }
+.nex-app-indicator {
+    width: 6px;
+    height: 3px;
+    margin-bottom: 2px;
+    border-radius: 2px;
+    background-color: rgba(242, 240, 250, 0.55);
+    transition-duration: 160ms;
+}
+.nex-app-indicator.focused {
+    width: 18px;
+    background-gradient-direction: horizontal;
+    background-gradient-start: #a48dff;
+    background-gradient-end: #5f9bff;
+}
+
+.nex-workspaces { spacing: 0; padding: 0 4px; }
+.nex-workspace { padding: 8px 5px; }
+.nex-workspace-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background-color: rgba(242, 240, 250, 0.35);
+    transition-duration: 160ms;
+}
+.nex-workspace:checked .nex-workspace-dot {
+    width: 18px;
+    background-color: #8b7bff;
+}
+
+.nex-show-desktop {
+    width: 9px;
+    margin: 8px 0 8px 4px;
+    border-radius: 3px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.nex-show-desktop:hover { background-color: rgba(255, 255, 255, 0.10); }
+
+.nex-tooltip {
+    background-color: #2a2739;
+    color: #f2f0fa;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 10pt;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* GNOME's indicators and date menu, moved into the tray. */
+#nex-taskbar .panel-button {
+    color: #f2f0fa;
+    border-radius: 7px;
+    background-color: transparent;
+    -natural-hpadding: 9px;
+    -minimum-hpadding: 5px;
+    margin: 6px 1px;
+    transition-duration: 120ms;
+}
+#nex-taskbar .panel-button:hover, #nex-taskbar .panel-button:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+#nex-taskbar .panel-button:active, #nex-taskbar .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.13);
+}
+#nex-taskbar .panel-button .system-status-icon { icon-size: 16px; padding: 0 2px; }
+#nex-taskbar .panel-button .panel-status-indicators-box { spacing: 6px; }
+#nex-taskbar .panel-button.screen-recording-indicator,
+#nex-taskbar .panel-button.screen-sharing-indicator {
+    background-color: #c7432f;
+}
+#nex-taskbar .panel-button.clock-display.nex-clock { -natural-hpadding: 10px; }
+.nex-clock-box { spacing: 0; }
+.nex-clock-time { font-size: 10pt; font-weight: normal; }
+.nex-clock-date { font-size: 9pt; font-weight: normal; color: #cfcae2; }
+#nex-taskbar .messages-indicator { icon-size: 14px; color: #8b7bff; }
+
+/* --- nexMenu ------------------------------------------------------------------- */
+.nex-menu.popup-menu-boxpointer { -boxpointer-gap: 10px; }
 .nex-menu .popup-menu-content {
-    background-color: rgba(27, 26, 39, 0.98);
-    color: #eeedf5;
-    border: 1px solid #4b455f;
-    border-radius: 12px;
-    padding: 10px;
+    padding: 0;
+    background-color: rgba(30, 28, 43, 0.985);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
-.nex-menu-title { font-weight: bold; font-size: 17px; color: #c5bcf1; }
-.nex-menu-scroll { width: 340px; max-height: 250px; }
-.nex-menu-tab { padding: 6px 10px; border-radius: 6px; }
-.nex-menu .popup-menu-item { border-radius: 6px; spacing: 10px; }
-.nex-menu .popup-menu-item:active { background-color: #484064; }
+.nex-menu .nex-menu-item, .nex-menu .nex-menu-item:hover,
+.nex-menu .nex-menu-item:focus, .nex-menu .nex-menu-item:active {
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    border-radius: 14px;
+}
+.nex-menu-body { spacing: 0; color: #f2f0fa; }
+.nex-menu-search {
+    margin: 22px 30px 8px;
+    padding: 9px 14px;
+    border-radius: 20px;
+    background-color: #151320;
+    color: #f2f0fa;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 2px solid #8b7bff;
+    caret-color: #f2f0fa;
+    selection-background-color: rgba(139, 123, 255, 0.5);
+}
+.nex-menu-search:focus { border-color: rgba(139, 123, 255, 0.6); border-bottom-color: #a48dff; }
+.nex-menu-search StLabel.hint-text { color: #8f8aa6; }
+.nex-menu-search-icon { icon-size: 16px; padding-right: 8px; color: #aba6c0; }
+.nex-menu-action-bar {
+    margin: 4px 30px 0;
+    padding: 6px 6px 6px 12px;
+    spacing: 6px;
+    border-radius: 9px;
+    background-color: rgba(139, 123, 255, 0.14);
+    border: 1px solid rgba(139, 123, 255, 0.35);
+}
+.nex-action-title { font-weight: bold; }
+.nex-menu-pages { padding: 4px 22px 8px; }
+.nex-menu-header { padding: 12px 8px 8px; }
+.nex-menu-heading { font-weight: bold; font-size: 10.5pt; }
+.nex-menu-pill {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 9.5pt;
+    color: #f2f0fa;
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.nex-menu-pill:hover { background-color: rgba(255, 255, 255, 0.12); }
+.nex-menu-empty { color: #aba6c0; padding: 10px 8px; font-size: 10pt; }
+
+.nex-pinned-grid { spacing: 2px; }
+.nex-pinned-row { spacing: 2px; }
+.nex-tile {
+    width: 96px;
+    height: 84px;
+    border-radius: 8px;
+    color: #f2f0fa;
+}
+.nex-tile:hover, .nex-row:hover, .nex-recent:hover, .nex-power-button:hover,
+.nex-menu-icon-button:hover, .nex-menu-footer-button:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+.nex-tile:active, .nex-row:active, .nex-recent:active { background-color: rgba(255, 255, 255, 0.04); }
+.nex-tile-box { spacing: 7px; padding: 10px 4px 6px; }
+.nex-tile-label { font-size: 9pt; text-align: center; }
+
+.nex-recent-grid { spacing: 2px; }
+.nex-recent-row { spacing: 4px; }
+.nex-recent { border-radius: 8px; padding: 8px 10px; width: 280px; }
+.nex-recent-box { spacing: 12px; }
+.nex-recent-name { font-size: 9.5pt; }
+.nex-recent-time { font-size: 8.5pt; color: #aba6c0; }
+
+.nex-app-list { spacing: 1px; padding-right: 10px; }
+.nex-app-letter {
+    color: #b9adff;
+    font-weight: bold;
+    font-size: 9.5pt;
+    padding: 10px 10px 4px;
+}
+.nex-row { border-radius: 7px; padding: 6px 10px; color: #f2f0fa; }
+.nex-row-box { spacing: 12px; }
+.nex-row-title { font-size: 10pt; }
+.nex-row-subtitle { font-size: 8.5pt; color: #aba6c0; }
+.nex-search-everything { margin-top: 8px; padding: 10px 12px; color: #c9c0ff; }
+
+.nex-menu-footer {
+    padding: 12px 30px;
+    background-color: rgba(0, 0, 0, 0.18);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 0 0 14px 14px;
+}
+.nex-menu-footer-button { border-radius: 8px; padding: 6px 10px; color: #f2f0fa; }
+.nex-user-box { spacing: 10px; }
+.nex-avatar-fallback {
+    padding: 4px;
+    border-radius: 14px;
+    background-color: #3a3550;
+}
+.nex-menu-icon-button {
+    border-radius: 7px;
+    padding: 9px;
+    color: #f2f0fa;
+}
+.nex-power-row { spacing: 4px; }
+.nex-power-button { border-radius: 8px; padding: 6px 4px; color: #f2f0fa; }
+.nex-power-box { spacing: 4px; font-size: 9pt; }
+
+/* --- context menus ------------------------------------------------------------- */
+.nex-context-menu .popup-menu-content { min-width: 220px; }
+.nex-context-heading { font-weight: bold; color: #c9c0ff; }
+.nex-context-em { font-weight: bold; }
+
+/* --- nexEM --------------------------------------------------------------------- */
+.nex-em-card {
+    width: 560px;
+    padding: 18px 20px;
+    spacing: 8px;
+    color: #f2f0fa;
+    background-color: rgba(30, 28, 43, 0.985);
+    border: 1px solid rgba(139, 123, 255, 0.55);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.nex-em-title-row { spacing: 8px; padding-bottom: 6px; }
+.nex-em-title {
+    font-weight: bold;
+    font-size: 15pt;
+    color: #c9c0ff;
+}
+.nex-em-subtitle { color: #aba6c0; font-size: 9.5pt; }
+.nex-em-row { spacing: 12px; min-height: 34px; }
+.nex-em-label { width: 90px; color: #cfcae2; font-size: 10pt; }
+.nex-em-segmented {
+    padding: 2px;
+    spacing: 2px;
+    border-radius: 8px;
+    background-color: #151320;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.nex-em-segment {
+    padding: 5px 14px;
+    border-radius: 6px;
+    color: #cfcae2;
+    font-size: 9.5pt;
+}
+.nex-em-segment:hover { background-color: rgba(255, 255, 255, 0.07); }
+.nex-em-segment:checked, .nex-em-chip:checked {
+    color: #ffffff;
+    background-gradient-direction: horizontal;
+    background-gradient-start: #8b7bff;
+    background-gradient-end: #5f9bff;
+}
+.nex-em-chips { spacing: 6px; }
+.nex-em-chip {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 9.5pt;
+    color: #cfcae2;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.nex-em-slider-box { spacing: 10px; }
+.nex-em-value { width: 52px; text-align: right; color: #cfcae2; font-size: 9.5pt; }
+.nex-em-button {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 9.5pt;
+    color: #f2f0fa;
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.nex-em-button:hover, .nex-em-chip:hover { background-color: rgba(255, 255, 255, 0.12); }
+.nex-em-button:insensitive { color: #6d6884; }
+.nex-em-done { background-color: #7c6cf2; color: #ffffff; font-weight: bold; }
+.nex-em-done:hover { background-color: #8b7bff; }
+.nex-em-app-row {
+    spacing: 8px;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(139, 123, 255, 0.45);
+}
+.nex-em-hint { color: #aba6c0; font-size: 9.5pt; }
+.nex-em-app-name { font-weight: bold; }
+
+/* --- GNOME surfaces in the nexOS style ------------------------------------------ */
+.popup-menu-content, .candidate-popup-content {
+    background-color: #1e1c2b;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.popup-menu-item { border-radius: 7px; }
+.popup-menu-item:focus, .popup-menu-item:hover { background-color: rgba(255, 255, 255, 0.08); }
+.popup-menu-item:active { background-color: rgba(139, 123, 255, 0.28); }
+.popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.08); }
+.popup-menu.panel-menu { margin-bottom: 0; }
+
+.quick-settings { border-radius: 14px; padding: 16px; }
+.quick-toggle, .quick-toggle-has-menu { border-radius: 8px; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 8px 0 0 8px; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 8px 8px 0; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child,
+.quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 8px; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 8px 8px 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 8px 0 0 8px; }
+.quick-toggle:checked, .quick-toggle:checked:hover, .quick-toggle:checked:focus,
+.quick-toggle-has-menu .quick-toggle-menu-button:checked {
+    color: #ffffff;
+    background-color: #7c6cf2;
+}
+.quick-toggle-menu { border-radius: 12px; }
+.quick-settings .icon-button, .quick-settings .button { border-radius: 8px; }
+.toggle-switch:checked, .toggle-switch:checked:hover { background: #7c6cf2; }
+.slider { -barlevel-active-background-color: #8b7bff; }
+.calendar .calendar-day.calendar-today, .calendar .calendar-day.calendar-today:hover {
+    background-color: #7c6cf2;
+    color: #ffffff;
+}
+.calendar .calendar-day { border-radius: 6px; }
+.message {
+    border-radius: 10px;
+    background-color: #262335;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.message:hover { background-color: #2e2a40; }
+.message:second-in-stack { background-color: #211f2e; }
+.message:lower-in-stack { background-color: #1c1a27; }
+.notification-banner { border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.message-notification-group { border-radius: 12px; }
+.datemenu-today-button, .events-button, .world-clocks-button, .weather-button { border-radius: 10px; }
+.osd-window { border-radius: 12px; }
+.switcher-list { border-radius: 14px; }
+.switcher-list .item-box { border-radius: 9px; }
+.search-entry { border-radius: 10px; }
+.workspace-thumbnail { border-radius: 8px; }

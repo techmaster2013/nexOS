@@ -1,42 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
+  <enum id="org.gnome.shell.extensions.nexshell.alignment">
+    <value nick="center" value="0"/>
+    <value nick="left" value="1"/>
+  </enum>
+
   <schema id="org.gnome.shell.extensions.nexshell"
           path="/org/gnome/shell/extensions/nexshell/">
 
     <key name="nex-em" type="as">
       <!-- Super+E stays GNOME's "Home folder" shortcut. -->
       <default>['&lt;Super&gt;&lt;Shift&gt;e']</default>
-      <summary>Open the nexOS menu with shelf settings</summary>
+      <summary>Toggle nexEM, the taskbar edit mode</summary>
     </key>
 
-    <key name="shelf-height" type="i">
-      <default>56</default>
-      <range min="44" max="80"/>
-      <summary>Shelf height</summary>
+    <key name="super-opens-menu" type="b">
+      <default>true</default>
+      <summary>The Super key opens nexMenu</summary>
+      <description>When false, Super opens the GNOME overview as usual.</description>
     </key>
 
-    <key name="shelf-margin" type="i">
-      <default>12</default>
-      <range min="0" max="32"/>
-      <summary>Shelf screen margin</summary>
+    <key name="taskbar-alignment" enum="org.gnome.shell.extensions.nexshell.alignment">
+      <default>'center'</default>
+      <summary>Position of the nex button and apps on the taskbar</summary>
     </key>
 
-    <key name="shelf-opacity" type="d">
-      <default>0.88</default>
-      <range min="0.40" max="1.0"/>
-      <summary>Shelf opacity</summary>
+    <key name="taskbar-height" type="i">
+      <default>48</default>
+      <range min="40" max="64"/>
+      <summary>Taskbar height</summary>
     </key>
 
-    <key name="shelf-width" type="i">
-      <default>100</default>
-      <range min="50" max="100"/>
-      <summary>Shelf width as a percentage of the screen</summary>
+    <key name="taskbar-floating" type="b">
+      <default>false</default>
+      <summary>Float the taskbar above the screen edge</summary>
     </key>
 
-    <key name="shelf-radius" type="i">
-      <default>12</default>
-      <range min="0" max="32"/>
-      <summary>Shelf corner radius</summary>
+    <key name="taskbar-opacity" type="d">
+      <default>0.92</default>
+      <range min="0.5" max="1.0"/>
+      <summary>Taskbar background opacity</summary>
+    </key>
+
+    <key name="taskbar-radius" type="i">
+      <default>14</default>
+      <range min="0" max="24"/>
+      <summary>Corner radius of the floating taskbar</summary>
+    </key>
+
+    <key name="show-search" type="b">
+      <default>true</default>
+      <summary>Show the search button</summary>
+    </key>
+
+    <key name="show-task-view" type="b">
+      <default>true</default>
+      <summary>Show the Task View button</summary>
+    </key>
+
+    <key name="show-workspaces" type="b">
+      <default>true</default>
+      <summary>Show workspace dots when there is more than one workspace</summary>
+    </key>
+
+    <key name="wobbly-windows" type="b">
+      <default>true</default>
+      <summary>Wobbly windows</summary>
+      <description>Windows bend and jiggle while dragged. Off when animations are disabled.</description>
+    </key>
+
+    <key name="menu-pinned" type="as">
+      <default>['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.TextEditor.desktop', 'io.nexOS.nexStore.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Loupe.desktop', 'org.gnome.Papers.desktop', 'org.gnome.Showtime.desktop', 'org.gnome.Software.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.DiskUtility.desktop', 'org.gnome.FileRoller.desktop', 'io.nexOS.Welcome.desktop']</default>
+      <summary>Apps pinned in nexMenu</summary>
     </key>
 
   </schema>

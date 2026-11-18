@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- nex button: the nexOS mark on a violet-to-blue tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a48dff"/>
+      <stop offset="1" stop-color="#4f94ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#tile)"/>
+  <path transform="translate(7.6 6.9) scale(0.095)" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" d="M 20.108337,457.69491 172.5229,195.91899 46.130361,463.02074 255.34625,67.489184 322.42466,408.41904 278.11875,66.145823 79.977108,453.57907 293.83771,72.405356 323.94111,411.12482 483.35745,93.432369 322.56332,390.30734 488.74725,101.08286 332.54579,406.52306 318.7419,373.72962 c 0,0 -9.22859,14.11966 0,0 C 327.97049,359.60996 488.29669,90.355027 488.29669,90.355027 L 76.675629,440.36452 493.71253,104.29362 84.760352,404.38891"/>
+</svg>

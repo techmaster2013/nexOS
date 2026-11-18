@@ -5,6 +5,8 @@ icon-theme='nexGlass'
 accent-color='purple'
 show-battery-percentage=true
 clock-show-weekday=true
+# Super opens nexMenu and Task View is on the taskbar; no top-left trigger.
+enable-hot-corners=false
 
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/nexos/default.svg'
