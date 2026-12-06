@@ -34,6 +34,7 @@ lb config noauto \
   --iso-application "$NEXOS_NAME $NEXOS_VERSION_NAME" \
   --iso-publisher "nexOS Project; $NEXOS_HOME_URL" \
   --iso-volume "$NEXOS_NAME $NEXOS_VERSION amd64" \
+  --chroot-squashfs-compression-type xz \
   "$@"
 
 # Use overlayfs for the live root filesystem.
